@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>لوحة تحكم الأدمن — أذكى دولة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="gfont" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap">
 <style>
 :root{--bg:#0b1530;--card:#16255c;--line:#2a3c7d;--gold:#e8b64c;--ink:#eef2ff;--muted:#a9b6d8;--bad:#e5534b;--good:#2fbf71}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;font-family:"Almarai",system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
 .wrap{max-width:900px;margin:0 auto;padding:18px 14px 60px}
 h1{color:var(--gold);font-size:28px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
 label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}
@@ -47,7 +50,7 @@ input[type=color]{height:46px;padding:4px}
   <div class="tabs" id="tabs">
     <button data-t="texts" class="on">النصوص</button><button data-t="theme">المظهر</button>
     <button data-t="game">اللعبة والأقسام</button><button data-t="questions">الأسئلة</button>
-    <button data-t="countries">الدول</button><button data-t="players">اللاعبون</button>
+    <button data-t="categories">الفئات</button><button data-t="countries">الدول</button><button data-t="players">اللاعبون</button>
     <button data-t="matches">المباريات</button><button data-t="backup">نسخ احتياطي وتصفير</button>
   </div>
   <div class="err" id="msg"></div>
@@ -67,6 +70,7 @@ input[type=color]{height:46px;padding:4px}
     <input id="qSearch" placeholder="بحث في الأسئلة أو الفئات…">
     <div class="row" style="display:flex;gap:8px;margin-top:8px">
       <select id="qLevelFilter"><option value="">كل المستويات</option><option value="normal">عادي</option><option value="advanced">متقدم</option></select>
+      <select id="qCatFilter"><option value="">كل الفئات</option></select>
       <button class="btn" id="btnExportQ">⬇ تصدير JSON</button>
       <label class="btn" style="margin-top:6px">⬆ استيراد JSON<input type="file" id="importQ" accept=".json" class="hidden"></label>
     </div>
@@ -78,15 +82,26 @@ input[type=color]{height:46px;padding:4px}
       <div><label>الخيار 1</label><input class="qOpt"></div><div><label>الخيار 2</label><input class="qOpt"></div>
       <div><label>الخيار 3</label><input class="qOpt"></div><div><label>الخيار 4</label><input class="qOpt"></div>
       <div><label>رقم الإجابة الصحيحة (1-4)</label><input id="qAnswer" type="number" min="1" max="4" value="1"></div>
-      <div><label>الفئة</label><input id="qCat" value="عام"></div>
+      <div><label>الفئة</label><select id="qCat"></select></div>
       <div><label>المستوى</label><select id="qLevel"><option value="normal">عادي</option><option value="advanced">متقدم</option></select></div>
     </div>
     <button class="btn gold" id="btnSaveQ">حفظ السؤال</button>
     <button class="btn" id="btnClearQ">سؤال جديد</button>
   </div>
 
-  <div class="card tab hidden" id="tab-countries"><h3>الدول</h3>
-    <div id="cList"></div>
+  <div class="card tab hidden" id="tab-categories"><h3>فئات الأسئلة</h3>
+    <div id="catList"></div>
+    <h3>إضافة فئة</h3><div class="grid">
+      <div><label>الاسم</label><input id="catName"></div>
+      <div><label>الأيقونة (إيموجي)</label><input id="catIcon" placeholder="🌍"></div>
+    </div>
+    <button class="btn gold" id="btnAddCat">إضافة فئة</button>
+    <p class="note">حذف فئة لا يحذف أسئلتها، لكنها تختفي من اختيار اللاعبين. إعادة تسمية فئة تنقل أسئلتها معها.</p>
+  </div>
+
+  <div class="card tab hidden" id="tab-countries"><h3>الدول <span id="cCount"></span></h3>
+    <input id="cSearch" placeholder="بحث في الدول…">
+    <div id="cList" style="max-height:520px;overflow:auto;margin-top:10px"></div>
     <h3>إضافة دولة</h3><div class="grid">
       <div><label>الرمز (حرفان)</label><input id="cCode" maxlength="3" placeholder="SA"></div>
       <div><label>الاسم</label><input id="cName"></div>
@@ -114,7 +129,7 @@ input[type=color]{height:46px;padding:4px}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-let atok=sessionStorage.getItem("sc_admin")||"", SET=null, QUESTIONS=[], COUNTRIES=[];
+let atok=sessionStorage.getItem("sc_admin")||"", SET=null, QUESTIONS=[], COUNTRIES=[], CATEGORIES=[];
 async function api(path,body){
   const r=await fetch(path,{method:body?"POST":"GET",
     headers:{"Content-Type":"application/json","x-admin-session":atok},
@@ -139,6 +154,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hidden",t.id!=="tab-"+b.dataset.t));
   if(b.dataset.t==="questions")loadQuestions();
+  if(b.dataset.t==="categories")loadCategories();
   if(b.dataset.t==="countries")loadCountries();
   if(b.dataset.t==="players")loadPlayers();
   if(b.dataset.t==="matches")loadMatches();
@@ -154,17 +170,22 @@ howText:"نص كيف يعمل التصنيف",searching:"نص البحث عن خ
 copyCode:"زر نسخ الرمز",waitingFriend:"نص انتظار الصديق",startMatch:"زر بدء المباراة",
 friendNote:"ملاحظة مباريات الأصدقاء",leaveRoom:"زر مغادرة الغرفة",home:"زر الرئيسية",rematch:"زر إعادة مباراة",
 win:"رسالة الفوز",lose:"رسالة الخسارة",draw:"رسالة التعادل",resign:"زر الانسحاب",
-footer:"تذييل الصفحة",footer2:"سطر التذييل الثاني",statRating:"إحصائية تصنيفي",statGames:"إحصائية مباراة",
-statRecord:"إحصائية فوز/خسارة/تعادل",statAccuracy:"إحصائية دقة الإجابات"};
+footer:"تذييل الصفحة",footer2:"سطر التذييل الثاني",rights:"حقوق النشر (نهاية الصفحة)",statRating:"إحصائية تصنيفي",statGames:"إحصائية مباراة",
+statRecord:"إحصائية فوز/خسارة/تعادل",statAccuracy:"إحصائية دقة الإجابات",
+categoryLabel:"عنوان فئة الأسئلة",allCategories:"زر كل الفئات",searchCountry:"بحث الدولة",
+waitingNow:"منتظرون الآن",strongestCategory:"أقوى فئة عندك",categoryStatsTitle:"عنوان إحصائيات الفئات",
+categoryStatsEmpty:"رسالة لا إحصائيات فئات",titleBeginner:"لقب مبتدئ",titleAmateur:"لقب هاوٍ",
+titlePro:"لقب محترف",titleExpert:"لقب خبير",titleLegend:"لقب أسطورة",questionsWord:"كلمة سؤال"};
 const THEME_LABELS={bg:"لون الخلفية",bg2:"تدرج الخلفية العلوي",card:"لون البطاقات",accent:"لون الأزرار",
 gold:"اللون الذهبي/المميز",gold2:"الذهبي الفاتح",text:"لون النص",muted:"لون النص الثانوي",
-fontFamily:"الخط (اسم خط نظام)",fontSize:"حجم الخط الأساسي"};
+fontFamily:"الخط (Google Fonts)",fontSize:"حجم الخط الأساسي"};
 const GAME_LABELS={questionsCount:"عدد أسئلة المباراة",seconds:"ثواني السؤال",startRating:"التصنيف الابتدائي",
 kEarly:"حد Elo للمباريات الأولى",kLate:"حد Elo بعدها",earlyGames:"عدد المباريات الأولى",
 stranger:"تفعيل مطابقة الغرباء",friend:"تفعيل غرف الأصدقاء",training:"تفعيل التدريب",
 advanced:"تفعيل الوضع المتقدم",maintenance:"وضع الصيانة (إيقاف اللعب)",maintenanceMsg:"رسالة الصيانة"};
 const SECTION_LABELS={leaderboard:"ترتيب الدول",training:"زر التدريب",friends:"أزرار الأصدقاء",
-stats:"إحصائيات اللاعب",history:"آخر مبارياتي",how:"كيف يعمل التصنيف"};
+stats:"إحصائيات اللاعب",history:"آخر مبارياتي",how:"كيف يعمل التصنيف",
+categories:"اختيار فئة الأسئلة",categoryStats:"إحصائياتي حسب الفئة"};
 
 function buildForms(){
   $("textsForm").innerHTML=Object.entries(SET.texts).map(([k,v])=>
@@ -172,8 +193,9 @@ function buildForms(){
       ?`<textarea data-text="${k}">${esc(v)}</textarea>`
       :`<input data-text="${k}" value="${esc(v)}">`}</div>`).join("");
   $("themeForm").innerHTML=Object.entries(SET.theme).map(([k,v])=>
-    `<div><label>${THEME_LABELS[k]||k}</label>${k.startsWith("font")&&k!=="fontSize"
-      ?`<input data-theme="${k}" value="${esc(v)}">`
+    `<div><label>${THEME_LABELS[k]||k}</label>${k==="fontFamily"
+      ?`<select data-theme="${k}">${["Almarai","Rubik","Cairo","Tajawal","IBM Plex Sans Arabic"]
+          .map(f=>`<option ${f===v?"selected":""}>${f}</option>`).join("")}</select>`
       :k==="fontSize"?`<input data-theme="${k}" type="number" value="${v}">`
       :`<input data-theme="${k}" type="color" value="${v}">`}</div>`).join("");
   $("gameForm").innerHTML=Object.entries(SET.game).map(([k,v])=>
@@ -201,11 +223,16 @@ document.querySelectorAll("[data-save]").forEach(b=>b.onclick=async()=>{
 });
 
 async function loadQuestions(){
-  const d=await api("/api/admin/questions");QUESTIONS=d.questions;renderQuestions();
+  const [d,c]=await Promise.all([api("/api/admin/questions"),api("/api/admin/categories")]);
+  QUESTIONS=d.questions;CATEGORIES=c.categories;
+  const opts=CATEGORIES.map(x=>`<option value="${esc(x.name)}">${x.icon} ${esc(x.name)}</option>`).join("");
+  $("qCat").innerHTML=opts;
+  $("qCatFilter").innerHTML=`<option value="">كل الفئات</option>`+opts;
+  renderQuestions();
 }
 function renderQuestions(){
-  const q=$("qSearch").value.trim(),lv=$("qLevelFilter").value;
-  const list=QUESTIONS.filter(x=>(!lv||x.level===lv)&&(!q||x.q.includes(q)||x.category.includes(q)));
+  const q=$("qSearch").value.trim(),lv=$("qLevelFilter").value,cat=$("qCatFilter").value;
+  const list=QUESTIONS.filter(x=>(!lv||x.level===lv)&&(!cat||x.category===cat)&&(!q||x.q.includes(q)||x.category.includes(q)));
   $("qCount").textContent=`(${QUESTIONS.length} سؤالاً، المعروض ${list.length})`;
   $("qList").innerHTML=`<table><tr><th>السؤال</th><th>الفئة/المستوى</th><th>الحالة</th><th></th></tr>`+
     list.map(x=>`<tr><td>${esc(x.q)}<br><span class="note">✅ ${esc(x.options[x.answer])}</span></td>
@@ -215,7 +242,7 @@ function renderQuestions(){
       <button class="btn small" onclick="toggleQ('${x.id}')">${x.enabled===false?"تفعيل":"تعطيل"}</button>
       <button class="btn small danger" onclick="delQ('${x.id}')">حذف</button></td></tr>`).join("")+`</table>`;
 }
-$("qSearch").oninput=renderQuestions;$("qLevelFilter").onchange=renderQuestions;
+$("qSearch").oninput=renderQuestions;$("qLevelFilter").onchange=renderQuestions;$("qCatFilter").onchange=renderQuestions;
 window.editQ=id=>{const x=QUESTIONS.find(q=>q.id===id);if(!x)return;
   $("qId").value=id;$("qText").value=x.q;
   document.querySelectorAll(".qOpt").forEach((e,i)=>e.value=x.options[i]);
@@ -244,10 +271,38 @@ $("importQ").onchange=async e=>{
   }catch(err){msg("فشل الاستيراد: "+err.message);}
 };
 
+async function loadCategories(){
+  const d=await api("/api/admin/categories");CATEGORIES=d.categories;
+  $("catList").innerHTML=`<table><tr><th>الأيقونة</th><th>الاسم</th><th>أسئلة عادي/متقدم</th><th>الحالة</th><th></th></tr>`+
+   CATEGORIES.map((c,i)=>`<tr>
+    <td><input id="cati-${i}" value="${esc(c.icon)}" style="width:64px;padding:6px;font-size:20px"></td>
+    <td><input id="catn-${i}" value="${esc(c.name)}" style="padding:6px"></td>
+    <td>${(d.counts[c.name]||{}).normal||0} / ${(d.counts[c.name]||{}).advanced||0}</td>
+    <td>${c.enabled===false?"معطّلة":"مفعّلة"}</td>
+    <td><button class="btn small" onclick="saveCat(${i})">حفظ</button>
+    <button class="btn small" onclick="toggleCat(${i})">${c.enabled===false?"تفعيل":"تعطيل"}</button>
+    <button class="btn small danger" onclick="delCat(${i})">حذف</button></td></tr>`).join("")+`</table>`;
+}
+window.saveCat=async i=>{const c=CATEGORIES[i];
+  try{await api("/api/admin/categories/"+encodeURIComponent(c.name),
+    {category:{name:$("catn-"+i).value,icon:$("cati-"+i).value}});
+    msg("حُفظت الفئة ✅",true);loadCategories();}catch(e){msg(e.message);}};
+window.toggleCat=async i=>{await api("/api/admin/categories/"+encodeURIComponent(CATEGORIES[i].name),{action:"toggle"});loadCategories();};
+window.delCat=async i=>{if(confirm("حذف هذه الفئة؟ أسئلتها تبقى لكن بلا فئة ظاهرة للاعبين")){
+  await api("/api/admin/categories/"+encodeURIComponent(CATEGORIES[i].name),{action:"delete"});loadCategories();}};
+$("btnAddCat").onclick=async()=>{
+  try{await api("/api/admin/categories",{category:{name:$("catName").value,icon:$("catIcon").value}});
+    msg("أُضيفت الفئة ✅",true);loadCategories();}catch(e){msg(e.message);}};
+
 async function loadCountries(){
-  const d=await api("/api/admin/countries");COUNTRIES=d.countries;
+  const d=await api("/api/admin/countries");COUNTRIES=d.countries;renderCountries();
+}
+function renderCountries(){
+  const q=$("cSearch").value.trim();
+  const list=COUNTRIES.filter(c=>!q||c.name.includes(q)||c.code.toLowerCase().includes(q.toLowerCase()));
+  $("cCount").textContent=`(${COUNTRIES.length} دولة، المعروض ${list.length})`;
   $("cList").innerHTML=`<table><tr><th>العلم</th><th>الاسم</th><th>الرمز</th><th>الحالة</th><th></th></tr>`+
-   COUNTRIES.map(c=>`<tr><td style="font-size:22px">${esc(c.flag)}</td>
+   list.map(c=>`<tr><td style="font-size:22px">${esc(c.flag)}</td>
     <td><input id="cn-${c.code}" value="${esc(c.name)}" style="padding:6px"></td><td>${c.code}</td>
     <td>${c.enabled===false?"معطّلة":"مفعّلة"}</td>
     <td><button class="btn small" onclick="saveC('${c.code}')">حفظ الاسم</button>
@@ -256,6 +311,7 @@ async function loadCountries(){
     <button class="btn small" onclick="toggleC('${c.code}')">${c.enabled===false?"تفعيل":"تعطيل"}</button>
     <button class="btn small danger" onclick="delC('${c.code}')">حذف</button></td></tr>`).join("")+`</table>`;
 }
+$("cSearch").oninput=renderCountries;
 window.saveC=async code=>{await api("/api/admin/countries/"+code,{country:{name:$("cn-"+code).value}});msg("حُفظت الدولة ✅",true);};
 window.moveC=async(code,dir)=>{await api("/api/admin/countries/"+code,{action:"move",dir});loadCountries();};
 window.toggleC=async code=>{await api("/api/admin/countries/"+code,{action:"toggle"});loadCountries();};
@@ -318,6 +374,9 @@ $("btnResetAll").onclick=async()=>{
 async function enter(){
   try{
     const d=await api("/api/admin/state");SET=d.settings;
+    const fam=["Almarai","Rubik","Cairo","Tajawal","IBM Plex Sans Arabic"].includes(SET.theme.fontFamily)?SET.theme.fontFamily:"Almarai";
+    $("gfont").href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(fam).replace(/%20/g,"+") +":wght@"+(fam==="IBM Plex Sans Arabic"?"300;400;500;600;700":"300;400;500;700;800")+"&display=swap";
+    document.body.style.fontFamily=`"${fam}","Almarai",system-ui,sans-serif`;
     $("loginCard").classList.add("hidden");$("panel").classList.remove("hidden");
     const s=d.stats;
     $("dashStats").innerHTML=

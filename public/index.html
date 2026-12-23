@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>أذكى دولة — تحدَّ العالم بمعلوماتك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="gfont" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap">
 <meta name="description" content="مباراة أسئلة معلومات عامة ضد لاعب من دولة أخرى. كل إجابة تحتسب لدولتك في ترتيب الدول.">
 <style>
 :root{--navy:#0b1530;--navy2:#12204a;--gold:#e8b64c;--gold2:#f6d488;--ink:#eef2ff;--muted:#a9b6d8;--card:#16255c;--line:#2a3c7d;--good:#2fbf71;--bad:#e5534b;--accent:#22357a}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,var(--navy2),var(--navy));color:var(--ink);min-height:100vh}
+*{box-sizing:border-box}body{margin:0;font-family:"Almarai",system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,var(--navy2),var(--navy));color:var(--ink);min-height:100vh}
 .wrap{max-width:640px;margin:0 auto;padding:18px 16px 48px}
 header{text-align:center;padding:14px 0 4px}
 h1{font-size:42px;margin:0;color:var(--gold2)}
@@ -31,7 +34,14 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
 td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}
 th{color:var(--muted);font-size:12px}tr.me td{background:rgba(232,182,76,.12)}
 .vs{display:flex;align-items:center;justify-content:space-between;text-align:center}
-.vs .who{flex:1}.vs .flag{font-size:44px}.vs .nm{font-weight:700}.vs .ct{color:var(--muted);font-size:13px}
+.vs .who{flex:1}.vs .flag{font-size:68px;line-height:1.15}
+.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}
+.cat{padding:10px 6px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);cursor:pointer;text-align:center;font-size:14px}
+.cat .ic{font-size:28px;display:block}
+.cat.on{border-color:var(--gold);background:rgba(232,182,76,.18);font-weight:700}
+.flagbig{font-size:30px}.chip{display:inline-block;padding:3px 12px;border:1px solid var(--gold);border-radius:99px;color:var(--gold2);font-size:14px}
+.bar{height:8px;background:rgba(0,0,0,.3);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.catstat{margin-top:10px;font-size:14px}.catstat .row2{display:flex;justify-content:space-between;margin-bottom:4px}.vs .nm{font-weight:700}.vs .ct{color:var(--muted);font-size:13px}
 .score{font-size:34px;font-weight:800;color:var(--gold2);min-width:110px}
 .timerbar{height:10px;background:rgba(0,0,0,.3);border-radius:99px;overflow:hidden;margin-top:14px}
 .timerbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width 1s linear}
@@ -62,12 +72,17 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px;line-
 <section id="scr-home">
   <div class="card">
     <label id="t-nameLabel"></label><input id="name" maxlength="24" placeholder="مثال: ZE">
-    <label id="t-countryLabel"></label><select id="country"></select>
+    <label id="t-countryLabel"></label>
+    <input id="countrySearch" style="margin-bottom:8px">
+    <select id="country" size="1"></select>
+    <div id="myFlagLine" style="text-align:center;margin-top:8px"></div>
     <label id="t-modeLabel"></label>
     <div class="seg" id="modeSeg">
       <button data-mode="normal" class="on" id="t-modeNormal"></button>
       <button data-mode="advanced" id="t-modeAdvanced"></button>
     </div>
+    <div id="catBox"><label id="t-categoryLabel"></label><div class="catgrid" id="catGrid"></div></div>
+    <p class="note" style="text-align:center" id="waitingNow"></p>
     <div class="stats" id="myStats"></div>
     <button class="btn gold" id="btnQueue"></button>
     <div class="row" id="friendRow">
@@ -93,6 +108,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px;line-
     <div id="lb"></div><p class="note" id="t-leaderboardNote"></p>
   </div>
 
+  <div class="card" id="sec-catstats">
+    <b style="font-size:19px" id="t-categoryStatsTitle"></b>
+    <div id="catStats"></div>
+  </div>
+
   <div class="card" id="sec-history">
     <b style="font-size:19px" id="t-historyTitle"></b>
     <div class="hist" id="history"></div>
@@ -106,11 +126,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px;line-
 
 <section id="scr-wait" class="hidden"><div class="card" style="text-align:center">
   <div class="spin"></div><div class="big" id="t-searching"></div>
+  <p style="text-align:center"><span class="chip" id="waitCat"></span></p>
   <p class="note" id="waitNote"></p>
   <button class="btn ghost" id="btnCancelWait"></button>
 </div></section>
 
 <section id="scr-room" class="hidden"><div class="card" style="text-align:center">
+  <p style="text-align:center"><span class="chip" id="roomCat"></span></p>
   <p class="note" id="t-roomHint"></p>
   <div class="code" id="roomCode"></div>
   <button class="btn" id="btnCopy"></button>
@@ -131,16 +153,17 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px;line-
     <div class="score" id="mScore">0 — 0</div>
     <div class="who"><div class="flag" id="mFlag2"></div><div class="nm" id="mName2"></div><div class="ct" id="mCt2"></div></div>
   </div>
+  <p style="text-align:center;margin:10px 0 0"><span class="chip" id="matchCat"></span></p>
   <div id="matchBody"></div>
 </div></section>
 
-<footer><span id="t-footer"></span><br><span id="t-footer2"></span></footer>
+<footer><span id="t-footer"></span><br><span id="t-footer2"></span><br><span id="t-rights"></span></footer>
 </div>
 
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-let token=localStorage.getItem("sc_token")||"", me=null, mode="normal",
+let token=localStorage.getItem("sc_token")||"", me=null, mode="normal", category="all", catStatsData=[],
     pollTimer=null, currentMatch=null, currentRoom=null, CFG=null;
 const T=k=>(CFG?.settings.texts[k])||k;
 async function api(path,body){
@@ -169,12 +192,21 @@ function applyConfig(cfg){
   set("t-roomHint",t.roomHint); set("btnCopy",t.copyCode); set("guestName",t.waitingFriend);
   set("btnStartRoom",t.startMatch); set("t-friendNote",t.friendNote); set("btnLeaveRoom",t.leaveRoom);
   set("t-footer",t.footer); set("t-footer2",t.footer2);
+  set("t-rights",t.rights||"جميع الحقوق محفوظة لـ زاهر الفيفي");
+  set("t-categoryLabel",t.categoryLabel); set("t-categoryStatsTitle",t.categoryStatsTitle);
+  $("countrySearch").placeholder=t.searchCountry||"";
+  $("waitingNow").textContent=`👥 ${t.waitingNow}: ${cfg.queueCount??0}`;
   const r=document.documentElement.style;
   r.setProperty("--navy",th.bg); r.setProperty("--navy2",th.bg2); r.setProperty("--card",th.card);
   r.setProperty("--accent",th.accent); r.setProperty("--gold",th.gold); r.setProperty("--gold2",th.gold2);
   r.setProperty("--ink",th.text); r.setProperty("--muted",th.muted);
-  document.body.style.fontFamily=th.fontFamily+",system-ui,sans-serif";
+  const FONTS=["Almarai","Rubik","Cairo","Tajawal","IBM Plex Sans Arabic"];
+  const fam=FONTS.includes(th.fontFamily)?th.fontFamily:"Almarai";
+  $("gfont").href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(fam).replace(/%20/g,"+") +":wght@"+(fam==="IBM Plex Sans Arabic"?"300;400;500;600;700":"300;400;500;700;800")+"&display=swap";
+  document.body.style.fontFamily=`"${fam}","Almarai",system-ui,"Segoe UI",Tahoma,Arial,sans-serif`;
   document.body.style.fontSize=th.fontSize+"px";
+  $("catBox").classList.toggle("hidden",s.sections.categories===false);
+  $("sec-catstats").classList.toggle("hidden",s.sections.categoryStats===false);
   $("sec-leaderboard").classList.toggle("hidden",!s.sections.leaderboard);
   $("sec-history").classList.toggle("hidden",!s.sections.history);
   $("sec-how").classList.toggle("hidden",!s.sections.how);
@@ -186,8 +218,9 @@ function applyConfig(cfg){
   const m=$("maintenance");
   m.classList.toggle("hidden",!s.game.maintenance);
   m.textContent=s.game.maintenanceMsg;
-  $("country").innerHTML=cfg.countries.map(c=>`<option value="${c.code}">${c.flag} ${c.name}</option>`).join("");
+  renderCountries("");
   $("country").value=localStorage.getItem("sc_country")||cfg.countries[0]?.code||"SA";
+  renderMyFlag(); renderCategories();
 }
 async function ensurePlayer(){
   const name=$("name").value.trim()||"لاعب", country=$("country").value;
@@ -195,10 +228,38 @@ async function ensurePlayer(){
   const d=await api("/api/player",{name,country});
   token=d.token; localStorage.setItem("sc_token",token); me=d.player; renderStats(); return me;
 }
+function renderCountries(q){
+  const cur=$("country").value;
+  const list=CFG.countries.filter(c=>!q||c.name.includes(q)||c.code.toLowerCase().includes(q.toLowerCase()));
+  $("country").innerHTML=list.map(c=>`<option value="${c.code}">${c.flag} ${c.name}</option>`).join("");
+  if(list.some(c=>c.code===cur))$("country").value=cur;
+}
+function renderMyFlag(){
+  const c=CFG?.countries.find(x=>x.code===$("country").value);
+  $("myFlagLine").innerHTML=c?`<span class="flagbig">${c.flag}</span> <b>${c.name}</b>`:"";
+}
+function renderCategories(){
+  if(!CFG)return;
+  const card=(val,icon,name)=>`<button class="cat ${category===val?"on":""}" data-cat="${val}">
+    <span class="ic">${icon}</span>${name}</button>`;
+  $("catGrid").innerHTML=card("all","🎲",T("allCategories"))+
+    CFG.categories.map(c=>card(c.name,c.icon,c.name)).join("");
+  document.querySelectorAll("#catGrid .cat").forEach(b=>b.onclick=()=>{category=b.dataset.cat;renderCategories();});
+}
+function renderCatStats(){
+  $("catStats").innerHTML=catStatsData.length?catStatsData.map(a=>
+    `<div class="catstat"><div class="row2"><span>${a.icon} ${a.category}</span>
+     <span>${a.accuracy}% (${a.correct}/${a.total})</span></div>
+     <div class="bar"><i style="width:${a.accuracy}%"></i></div></div>`).join("")
+    :`<p class="note">${T("categoryStatsEmpty")}</p>`;
+}
+$("countrySearch").oninput=e=>{renderCountries(e.target.value.trim());renderMyFlag();};
+$("country").onchange=renderMyFlag;
 function renderStats(){
   if(!me)return;
   $("myStats").innerHTML=
-   `<div><b>${me.rating}</b><span>${T("statRating")}</span></div>
+   `<div><b>${me.flag} ${me.rating}</b><span>${T("statRating")}</span></div>
+    <div><b>${me.level?me.level.icon+" "+me.level.title:""}</b><span>${me.countryName}</span></div>
     <div><b>${me.games}</b><span>${T("statGames")}</span></div>
     <div><b>${me.wins}/${me.losses}/${me.draws}</b><span>${T("statRecord")}</span></div>
     <div><b>${me.accuracy}%</b><span>${T("statAccuracy")}</span></div>`;
@@ -208,12 +269,17 @@ async function loadHome(){
   try{ applyConfig(await api("/api/config")); }catch{}
   try{
     const d=await api("/api/me"); me=d.player; renderStats();
+    catStatsData=d.categoryStats||[]; renderCatStats();
+    if(d.strongestCategory&&catStatsData.length)
+      $("catStats").insertAdjacentHTML("afterbegin",
+        `<p class="note">🏅 ${T("strongestCategory")}: ${d.strongestCategory.icon} ${d.strongestCategory.category} (${d.strongestCategory.accuracy}%)</p>`);
+    if(d.queueCount!==undefined)$("waitingNow").textContent=`👥 ${T("waitingNow")}: ${d.queueCount}`;
     $("history").innerHTML=d.history.length?d.history.map(m=>{
       const mine=m.players.find(p=>p.id===me.id), opp=m.players.find(p=>p.id!==me.id);
       const res=m.winnerId===null?"تعادل 🤝":m.winnerId===me.id?"فوز ✅":"خسارة ❌";
       const type=m.type==="stranger"?"غريب":m.type==="friend"?"صديق":"تدريب";
       const delta=m.type==="stranger"?` (${mine.delta>0?"+":""}${mine.delta})`:"";
-      return `<div><span>${res} ضد ${opp.name} — ${type}</span><span>${mine.score}–${opp.score}${delta}</span></div>`;
+      return `<div><span>${mine.flag} ${res} ضد ${opp.flag} ${opp.name} — ${type} • ${m.categoryIcon||"🎲"} ${m.category&&m.category!=="all"?m.category:T("allCategories")}</span><span>${mine.score}–${opp.score}${delta}</span></div>`;
     }).join(""):`<p class="note">${T("historyEmpty")}</p>`;
   }catch{ $("history").innerHTML=`<p class="note">${T("historyEmpty")}</p>`; }
   loadLeaderboard(document.querySelector("#lbTabs .on").dataset.p);
@@ -224,17 +290,18 @@ async function loadLeaderboard(period){
     $("lb").innerHTML=d.rows.length
       ?`<table><tr><th>#</th><th>الدولة</th><th>التصنيف</th><th>مباريات</th><th>دقة</th></tr>`+
        d.rows.map((r,i)=>`<tr class="${me&&r.code===me.country?"me":""}"><td>${i+1}</td>
-         <td>${r.flag} ${r.name}</td><td><b>${r.rating}</b></td><td>${r.games}</td><td>${r.accuracy}%</td></tr>`).join("")+`</table>`
+         <td><span class="flagbig">${r.flag}</span> ${r.name}</td><td><b>${r.rating}</b></td><td>${r.games}</td><td>${r.accuracy}%</td></tr>`).join("")+`</table>`
       :`<p class="note">لا مباريات محسوبة في هذه الفترة بعد. كن أول من يرفع دولته!</p>`;
   }catch{ $("lb").innerHTML=`<p class="note">تعذر تحميل الترتيب.</p>`; }
 }
 $("btnQueue").onclick=async()=>{
   try{
     await ensurePlayer(); show("scr-wait");
-    await api("/api/queue/join",{mode}); stopPoll();
+    await api("/api/queue/join",{mode,category}); stopPoll();
     pollTimer=setInterval(async()=>{
       try{ const s=await api("/api/queue/status");
-        $("waitNote").textContent=`منتظرون الآن في هذا الوضع: ${s.waitingCount} — انتظرت ${s.waitedSeconds} ثانية`;
+        $("waitCat").textContent=`${s.categoryIcon} ${s.category==="all"?T("allCategories"):s.category} • ${mode==="advanced"?T("modeAdvanced"):T("modeNormal")}`;
+        $("waitNote").textContent=`${T("waitingNow")}: ${s.queueCount} — في فئتك: ${s.waitingCount} — انتظرت ${s.waitedSeconds} ثانية`;
         if(s.matched){stopPoll();openMatch(s.matchId);}
       }catch{}
     },1000);
@@ -242,7 +309,7 @@ $("btnQueue").onclick=async()=>{
 };
 $("btnCancelWait").onclick=async()=>{stopPoll();try{await api("/api/queue/cancel",{});}catch{}loadHome();};
 $("btnCreateRoom").onclick=async()=>{
-  try{await ensurePlayer();const d=await api("/api/rooms",{mode});openRoom(d.room);}
+  try{await ensurePlayer();const d=await api("/api/rooms",{mode,category});openRoom(d.room);}
   catch(e){$("homeErr").textContent=e.message;}
 };
 $("btnJoinShow").onclick=()=>$("joinBox").classList.toggle("hidden");
@@ -259,6 +326,7 @@ function openRoom(room){
   },1000);
 }
 function renderRoom(room){
+  $("roomCat").textContent=`${room.categoryIcon} ${room.category==="all"?T("allCategories"):room.category} • ${room.mode==="advanced"?T("modeAdvanced"):T("modeNormal")}`;
   $("roomCode").textContent=room.code;
   $("hostFlag").textContent=room.host.flag;$("hostName").textContent=room.host.name;$("hostCt").textContent=room.host.countryName;
   if(room.guest){$("guestFlag").textContent=room.guest.flag;$("guestName").textContent=room.guest.name;$("guestCt").textContent=room.guest.countryName;}
@@ -273,7 +341,7 @@ $("btnStartRoom").onclick=async()=>{
 };
 $("btnLeaveRoom").onclick=async()=>{stopPoll();try{await api(`/api/rooms/${currentRoom.code}/leave`,{});}catch{}loadHome();};
 $("btnTraining").onclick=async()=>{
-  try{await ensurePlayer();const d=await api("/api/training",{mode});openMatch(d.matchId);}
+  try{await ensurePlayer();const d=await api("/api/training",{mode,category});openMatch(d.matchId);}
   catch(e){$("homeErr").textContent=e.message;}
 };
 function openMatch(matchId){
@@ -288,9 +356,10 @@ function openMatch(matchId){
 function renderMatch(s){
   const mine=s.players.find(p=>p.isMe),opp=s.players.find(p=>!p.isMe);
   $("mFlag1").textContent=mine.flag;$("mName1").textContent=mine.name+" (أنت)";
-  $("mCt1").textContent=`${mine.countryName} • ${mine.rating}`;
+  $("mCt1").textContent=`${mine.countryName} • ${mine.level?mine.level.icon+" "+mine.level.title+" • ":""}${mine.rating}`;
+  $("matchCat").textContent=`${s.categoryIcon} ${s.category==="all"?T("allCategories"):s.category} • ${s.mode==="advanced"?T("modeAdvanced"):T("modeNormal")}`;
   $("mFlag2").textContent=opp.flag;$("mName2").textContent=opp.name;
-  $("mCt2").textContent=`${opp.countryName} • ${opp.rating}${opp.bot?" • محاكاة":""}`;
+  $("mCt2").textContent=`${opp.countryName} • ${opp.level?opp.level.icon+" "+opp.level.title+" • ":""}${opp.rating}${opp.bot?" • محاكاة":""}`;
   $("mScore").textContent=`${mine.score} — ${opp.score}`;
   const body=$("matchBody");
   if(s.phase==="finished"){
@@ -300,7 +369,7 @@ function renderMatch(s){
       <p class="note" style="text-align:center">${s.result.resignedBy?"انتهت المباراة بالانسحاب. ":""}
       ${s.type==="stranger"?`تغيّر تصنيفك: <b>${delta>0?"+":""}${delta}</b>`:
         s.type==="friend"?"مباراة أصدقاء — لا تغيير في التصنيف.":"تدريب — لا تغيير في التصنيف."}</p>
-      <div class="review">${s.review.map((q,i)=>`<div><b>${i+1}. ${q.text}</b><br>
+      <div class="review">${s.review.map((q,i)=>`<div><b>${i+1}. ${q.categoryIcon||""} ${q.category||""} — ${q.text}</b><br>
         الصحيحة: <span style="color:var(--good)">${q.options[q.answer]}</span><br>
         إجابتك: ${q.choices[mine.id]===null?"— (انتهى الوقت)":q.options[q.choices[mine.id]]} ${q.choices[mine.id]===q.answer?"✅":"❌"} •
         إجابة الخصم: ${q.choices[opp.id]===null?"—":q.options[q.choices[opp.id]]} ${q.choices[opp.id]===q.answer?"✅":"❌"}</div>`).join("")}</div>
@@ -317,7 +386,7 @@ function renderMatch(s){
   }
   const q=s.question,reveal=s.phase==="reveal";
   body.innerHTML=`
-    <div class="qmeta"><span>السؤال ${s.qIndex+1} من ${s.total} • ${q.category}</span>
+    <div class="qmeta"><span>السؤال ${s.qIndex+1} من ${s.total} • ${q.categoryIcon||""} ${q.category}</span>
     <span>${s.type==="training"?"تدريب":s.type==="friend"?"صديق":"مباراة مصنّفة"} • ${opp.answered?"الخصم أجاب ✓":"الخصم يفكر…"}</span></div>
     <div class="timerbar"><i style="width:${reveal?0:s.secondsLeft/s.seconds*100}%"></i></div>
     <div class="qmeta"><span></span><span>${reveal?"":"⏱ "+s.secondsLeft+" ثانية"}</span></div>
@@ -343,6 +412,7 @@ function renderMatch(s){
 document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>{
   mode=b.dataset.mode;
   document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.toggle("on",x===b));
+  renderCategories();
 });
 document.querySelectorAll("#lbTabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#lbTabs button").forEach(x=>x.classList.toggle("on",x===b));
