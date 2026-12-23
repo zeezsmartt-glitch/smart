@@ -13,23 +13,49 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const adminSessions = new Map(); // token -> expiry
 const REVEAL_MS = 3500;
 
+const flagOf = code => [...code].map(c => String.fromCodePoint(127397 + c.charCodeAt(0))).join("");
 const SEED_COUNTRIES = [
-  ["SA","السعودية","🇸🇦"],["AE","الإمارات","🇦🇪"],["KW","الكويت","🇰🇼"],["QA","قطر","🇶🇦"],
-  ["BH","البحرين","🇧🇭"],["OM","عُمان","🇴🇲"],["EG","مصر","🇪🇬"],["JO","الأردن","🇯🇴"],
-  ["IQ","العراق","🇮🇶"],["SY","سوريا","🇸🇾"],["LB","لبنان","🇱🇧"],["PS","فلسطين","🇵🇸"],
-  ["YE","اليمن","🇾🇪"],["MA","المغرب","🇲🇦"],["DZ","الجزائر","🇩🇿"],["TN","تونس","🇹🇳"],
-  ["LY","ليبيا","🇱🇾"],["SD","السودان","🇸🇩"],["TR","تركيا","🇹🇷"],["IR","إيران","🇮🇷"],
-  ["PK","باكستان","🇵🇰"],["IN","الهند","🇮🇳"],["ID","إندونيسيا","🇮🇩"],["MY","ماليزيا","🇲🇾"],
-  ["GB","بريطانيا","🇬🇧"],["FR","فرنسا","🇫🇷"],["DE","ألمانيا","🇩🇪"],["ES","إسبانيا","🇪🇸"],
-  ["IT","إيطاليا","🇮🇹"],["NL","هولندا","🇳🇱"],["US","أمريكا","🇺🇸"],["CA","كندا","🇨🇦"],
-  ["MX","المكسيك","🇲🇽"],["BR","البرازيل","🇧🇷"],["AR","الأرجنتين","🇦🇷"],["JP","اليابان","🇯🇵"],
-  ["KR","كوريا الجنوبية","🇰🇷"],["CN","الصين","🇨🇳"],["AU","أستراليا","🇦🇺"],["ZA","جنوب أفريقيا","🇿🇦"],
-].map(([code, name, flag], i) => ({ code, name, flag, enabled: true, order: i }));
+  ["SA","السعودية"],["AE","الإمارات"],["KW","الكويت"],["QA","قطر"],["BH","البحرين"],["OM","عُمان"],
+  ["EG","مصر"],["JO","الأردن"],["IQ","العراق"],["SY","سوريا"],["LB","لبنان"],["PS","فلسطين"],
+  ["YE","اليمن"],["MA","المغرب"],["DZ","الجزائر"],["TN","تونس"],["LY","ليبيا"],["SD","السودان"],
+  ["MR","موريتانيا"],["SO","الصومال"],["DJ","جيبوتي"],["KM","جزر القمر"],
+  ["TR","تركيا"],["IR","إيران"],["PK","باكستان"],["IN","الهند"],["ID","إندونيسيا"],["MY","ماليزيا"],
+  ["AF","أفغانستان"],["BD","بنغلاديش"],["NP","نيبال"],["LK","سريلانكا"],["MM","ميانمار"],
+  ["TH","تايلاند"],["VN","فيتنام"],["PH","الفلبين"],["SG","سنغافورة"],["KH","كمبوديا"],
+  ["LA","لاوس"],["BN","بروناي"],["MV","المالديف"],["KZ","كازاخستان"],["UZ","أوزبكستان"],
+  ["AZ","أذربيجان"],["GE","جورجيا"],["AM","أرمينيا"],["CY","قبرص"],["JP","اليابان"],
+  ["KR","كوريا الجنوبية"],["CN","الصين"],["AU","أستراليا"],["NZ","نيوزيلندا"],
+  ["GB","بريطانيا"],["FR","فرنسا"],["DE","ألمانيا"],["ES","إسبانيا"],["IT","إيطاليا"],["NL","هولندا"],
+  ["GR","اليونان"],["PT","البرتغال"],["CH","سويسرا"],["AT","النمسا"],["BE","بلجيكا"],
+  ["SE","السويد"],["NO","النرويج"],["DK","الدنمارك"],["FI","فنلندا"],["IE","أيرلندا"],
+  ["PL","بولندا"],["CZ","التشيك"],["HU","المجر"],["RO","رومانيا"],["BG","بلغاريا"],
+  ["HR","كرواتيا"],["RS","صربيا"],["UA","أوكرانيا"],["RU","روسيا"],["BY","بيلاروس"],["IS","آيسلندا"],
+  ["US","أمريكا"],["CA","كندا"],["MX","المكسيك"],["BR","البرازيل"],["AR","الأرجنتين"],
+  ["CL","تشيلي"],["CO","كولومبيا"],["PE","بيرو"],["VE","فنزويلا"],["UY","الأوروغواي"],
+  ["PY","باراغواي"],["BO","بوليفيا"],["EC","الإكوادور"],["GT","غواتيمالا"],["CU","كوبا"],
+  ["DO","الدومينيكان"],["PA","بنما"],["CR","كوستاريكا"],
+  ["ZA","جنوب أفريقيا"],["NG","نيجيريا"],["KE","كينيا"],["ET","إثيوبيا"],["GH","غانا"],
+  ["CI","ساحل العاج"],["CM","الكاميرون"],["AO","أنغولا"],["TZ","تنزانيا"],["UG","أوغندا"],
+  ["ZM","زامبيا"],["ZW","زيمبابوي"],["MZ","موزمبيق"],["MG","مدغشقر"],["SN","السنغال"],
+  ["ML","مالي"],["BF","بوركينا فاسو"],["NE","النيجر"],["TD","تشاد"],["ER","إريتريا"],
+  ["MU","موريشيوس"],["BW","بوتسوانا"],["NA","ناميبيا"],
+].map(([code, name], i) => ({ code, name, flag: flagOf(code), enabled: true, order: i }));
+const SEED_CATEGORIES = [
+  ["جغرافيا","🌍"],["تاريخ","🏛️"],["علوم","🔬"],["رياضة","⚽"],["فن وسينما","🎬"],["تقنية","💻"],
+  ["السعودية","🇸🇦"],["إسلاميات","🕌"],["أدب ولغة","📚"],["طعام","🍔"],["حيوانات وطبيعة","🐾"],["ألعاب","🎮"],
+].map(([name, icon], i) => ({ name, icon, enabled: true, order: i }));
 function countryByCode(code){ return db.countries.find(c=>c.code===code) || db.countries[0] || SEED_COUNTRIES[0]; }
 const enabledCountries = () => db.countries.filter(c=>c.enabled!==false).sort((a,b)=>(a.order||0)-(b.order||0));
+const enabledCategories = () => (db.categories||[]).filter(c=>c.enabled!==false).sort((a,b)=>(a.order||0)-(b.order||0));
+const categoryIcon = name => (db.categories||[]).find(c=>c.name===name)?.icon || "❓";
+const cleanCategory = c => { c = String(c||"all"); return c==="all" || enabledCategories().some(x=>x.name===c) ? c : "all"; };
+function categoryCounts(){ const out={};
+  for (const c of enabledCategories()) out[c.name]={normal:0,advanced:0};
+  for (const q of db.questions) if (q.enabled!==false && out[q.category]) out[q.category][q.level==="advanced"?"advanced":"normal"]++;
+  return out; }
 
 // ---------- قاعدة البيانات (JSON + كتابة ذرية) ----------
-let db = { players: {}, matches: [], rooms: {}, settings: null, countries: [], questions: [] };
+let db = { players: {}, matches: [], rooms: {}, settings: null, countries: [], questions: [], categories: [], seedVersion: 0 };
 try {
   if (fs.existsSync(DATA_FILE)) db = { ...db, ...JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) };
 } catch (e) { console.error("تعذر قراءة قاعدة البيانات، البدء فارغاً:", e.message); }
@@ -54,11 +80,17 @@ const DEFAULT_SETTINGS = {
     win: "🎉 فزت!", lose: "💔 خسرت", draw: "🤝 تعادل!",
     resign: "🏳️ انسحاب", footer: "أذكى دولة — لعبة أسئلة بين الدول",
     footer2: "العب بنزاهة: الإجابات بمساعدة خارجية تفسد متعة الجميع",
+    rights: "جميع الحقوق محفوظة لـ زاهر الفيفي",
     statRating: "تصنيفي", statGames: "مباراة", statRecord: "فوز/خسارة/تعادل", statAccuracy: "دقة الإجابات",
+    categoryLabel: "فئة الأسئلة", allCategories: "كل الفئات", searchCountry: "ابحث عن دولتك…",
+    waitingNow: "منتظرون الآن", strongestCategory: "أقوى فئة عندك",
+    categoryStatsTitle: "📊 إحصائياتي حسب الفئة", categoryStatsEmpty: "العب مباراة وستظهر قوتك في كل فئة هنا.",
+    titleBeginner: "مبتدئ", titleAmateur: "هاوٍ", titlePro: "محترف", titleExpert: "خبير", titleLegend: "أسطورة",
+    questionsWord: "سؤال",
   },
   theme: { bg: "#0b1530", bg2: "#1d3375", card: "#16255c", accent: "#22357a", gold: "#e8b64c",
-           gold2: "#f6d488", text: "#eef2ff", muted: "#a9b6d8", fontFamily: "system-ui", fontSize: 16 },
-  sections: { leaderboard: true, training: true, friends: true, stats: true, history: true, how: true },
+           gold2: "#f6d488", text: "#eef2ff", muted: "#a9b6d8", fontFamily: "Almarai", fontSize: 16 },
+  sections: { leaderboard: true, training: true, friends: true, stats: true, history: true, how: true, categories: true, categoryStats: true },
   game: { questionsCount: 5, seconds: 15, startRating: 1200, kEarly: 40, kLate: 16, earlyGames: 20,
           stranger: true, friend: true, training: true, advanced: true,
           maintenance: false, maintenanceMsg: "الموقع في صيانة مؤقتة، عد بعد قليل 🙏" },
@@ -73,6 +105,22 @@ db.settings = mergeDefaults(db.settings||{}, JSON.parse(JSON.stringify(DEFAULT_S
 if (!Array.isArray(db.countries) || !db.countries.length) db.countries = JSON.parse(JSON.stringify(SEED_COUNTRIES));
 if (!Array.isArray(db.questions) || !db.questions.length)
   db.questions = QUESTIONS.map((q,i)=>({ id:"q"+(i+1), ...q, enabled:true }));
+if (!Array.isArray(db.categories) || !db.categories.length) db.categories = JSON.parse(JSON.stringify(SEED_CATEGORIES));
+// ترقية لمرة واحدة (seedVersion<3): دمج الدول والفئات والأسئلة الجديدة دون مسح تعديلات الأدمن القائمة.
+// الأسئلة القديمة بفئات لم تعد موجودة تُعاد تسمية فئتها فقط إن طابقت سؤالاً في البنك الجديد.
+let seedUpgraded = false;
+if ((db.seedVersion||0) < 3) { seedUpgraded = true;
+  const haveC = new Set(db.countries.map(c=>c.code));
+  for (const c of SEED_COUNTRIES) if (!haveC.has(c.code)) db.countries.push({ ...c, order: db.countries.length });
+  const haveCat = new Set(db.categories.map(c=>c.name));
+  for (const c of SEED_CATEGORIES) if (!haveCat.has(c.name)) db.categories.push({ ...c, order: db.categories.length });
+  const bankByText = new Map(QUESTIONS.map(q=>[q.q, q]));
+  for (const q of db.questions) { const b = bankByText.get(q.q); if (b) q.category = b.category; }
+  const haveQ = new Set(db.questions.map(q=>q.q));
+  for (const q of QUESTIONS) if (!haveQ.has(q.q)) db.questions.push({ id:"q"+crypto.randomBytes(9).toString("base64url"), ...q, enabled:true });
+  if (!db.settings.theme.fontFamily || db.settings.theme.fontFamily === "system-ui") db.settings.theme.fontFamily = "Almarai";
+  db.seedVersion = 3;
+}
 const S = () => db.settings;
 let saveTimer = null;
 function save() {
@@ -87,6 +135,9 @@ function save() {
   }, 150);
 }
 setInterval(save, 30000).unref();
+if (seedUpgraded) { try { fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+  fs.writeFileSync(DATA_FILE + ".tmp", JSON.stringify(db)); fs.renameSync(DATA_FILE + ".tmp", DATA_FILE); }
+  catch (e) { console.error("فشل حفظ الترقية:", e.message); } }
 
 // ---------- حالة حية في الذاكرة ----------
 const queue = [];            // {playerId, mode, since}
@@ -97,12 +148,20 @@ const id = () => crypto.randomBytes(9).toString("base64url");
 const now = () => Date.now();
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+function levelTitle(rating){
+  const t = S().texts;
+  if (rating >= 1700) return { icon:"👑", title:t.titleLegend };
+  if (rating >= 1500) return { icon:"💎", title:t.titleExpert };
+  if (rating >= 1350) return { icon:"🔥", title:t.titlePro };
+  if (rating >= 1200) return { icon:"⭐", title:t.titleAmateur };
+  return { icon:"🌱", title:t.titleBeginner };
+}
 function publicPlayer(p) {
   const c = countryByCode(p.country);
   return { id: p.id, name: p.name, country: p.country, countryName: c.name, flag: c.flag,
     rating: p.rating, games: p.games, wins: p.wins, losses: p.losses, draws: p.draws,
     correct: p.correct, answered: p.answered,
-    accuracy: p.answered ? Math.round(100 * p.correct / p.answered) : 0 };
+    accuracy: p.answered ? Math.round(100 * p.correct / p.answered) : 0, level: levelTitle(p.rating) };
 }
 function getOrCreatePlayer(token, name, country) {
   if (token && db.players[token]) {
@@ -119,20 +178,26 @@ function getOrCreatePlayer(token, name, country) {
 const playerById = pid => Object.values(db.players).find(p => p.id === pid);
 
 // ---------- منطق المباراة ----------
-function pickQuestions(mode) {
-  const pool = db.questions.filter(q => q.enabled!==false && q.level === mode);
-  const src = pool.length >= S().game.questionsCount ? pool : db.questions.filter(q=>q.enabled!==false);
+function pickQuestions(mode, category) {
+  const n = S().game.questionsCount;
+  let pool = db.questions.filter(q => q.enabled!==false && q.level === mode &&
+    (!category || category==="all" || q.category===category));
+  if (pool.length < n) { // فئة صغيرة: كمّل من بقية أسئلة نفس المستوى ثم من الكل
+    const rest = shuffle(db.questions.filter(q => q.enabled!==false && q.level===mode && !pool.includes(q)));
+    pool = [...pool, ...rest];
+  }
+  const src = pool.length >= n ? pool : db.questions.filter(q=>q.enabled!==false);
   return shuffle(src).slice(0, S().game.questionsCount).map(q => {
     const opts = shuffle(q.options.map((text, i) => ({ text, correct: i === q.answer })));
     return { q: q.q, category: q.category, options: opts.map(o => o.text),
              answer: opts.findIndex(o => o.correct) };
   });
 }
-function createMatch(type, mode, players, roomCode) {
-  const m = { id: id(), type, mode, roomCode: roomCode || null,
+function createMatch(type, mode, players, roomCode, category) {
+  const m = { id: id(), type, mode, category: category || "all", roomCode: roomCode || null,
     players: players.map(p => ({ id: p.id, name: p.name, country: p.country,
       rating: p.rating, bot: !!p.bot })),
-    questions: pickQuestions(mode), total: 0, qIndex: 0, phase: "question",
+    questions: pickQuestions(mode, category), total: 0, qIndex: 0, phase: "question",
     qStartedAt: now(), revealAt: null, answers: {}, scores: {}, resignedBy: null,
     result: null, rematchVotes: [], createdAt: now() };
   m.total = m.questions.length;
@@ -207,12 +272,14 @@ function finishMatch(m) {
     }
   }
   m.result = { winnerId, scores: { ...m.scores }, deltas, resignedBy: m.resignedBy };
-  db.matches.push({ id: m.id, type: m.type, mode: m.mode, roomCode: m.roomCode,
+  db.matches.push({ id: m.id, type: m.type, mode: m.mode, category: m.category, roomCode: m.roomCode,
     finishedAt: m.finishedAt, winnerId, resignedBy: m.resignedBy,
     players: m.players.map(p => ({ id: p.id, name: p.name, country: p.country,
       score: m.scores[p.id], delta: deltas[p.id] || 0,
       correct: m.questions.filter((q, i) => m.answers[p.id][i]?.choice === q.answer).length,
-      total: m.total })) });
+      total: m.total,
+      catStats: m.questions.reduce((acc,q,i)=>{ const r=acc[q.category]||={correct:0,total:0};
+        r.total++; if (m.answers[p.id][i]?.choice===q.answer) r.correct++; return acc; }, {}) })) });
   if (db.matches.length > 20000) db.matches = db.matches.slice(-20000);
   if (m.roomCode && db.rooms[m.roomCode]) {
     db.rooms[m.roomCode].status = "finished";
@@ -225,16 +292,16 @@ function matchState(m, meId) {
   const t = now();
   const q = m.questions[m.qIndex];
   const reveal = m.phase === "reveal" || m.phase === "finished";
-  const state = { id: m.id, type: m.type, mode: m.mode, phase: m.phase,
+  const state = { id: m.id, type: m.type, mode: m.mode, category: m.category||"all", categoryIcon: m.category&&m.category!=="all"?categoryIcon(m.category):"🎲", seconds: S().game.seconds, phase: m.phase,
     qIndex: m.qIndex, total: m.total, roomCode: m.roomCode,
     secondsLeft: m.phase === "question"
       ? Math.max(0, Math.ceil(S().game.seconds - (t - m.qStartedAt) / 1000)) : 0,
     players: m.players.map(p => { const c = countryByCode(p.country);
       return { id: p.id, name: p.name, country: p.country, countryName: c.name, flag: c.flag,
-        rating: p.rating, bot: p.bot, score: m.scores[p.id], isMe: p.id === meId,
+        rating: p.rating, bot: p.bot, level: levelTitle(p.rating), score: m.scores[p.id], isMe: p.id === meId,
         answered: !!(m.answers[p.id][m.qIndex] && m.answers[p.id][m.qIndex].at <= t) }; }),
     question: m.phase === "finished" ? null : {
-      text: q.q, category: q.category, options: q.options,
+      text: q.q, category: q.category, categoryIcon: categoryIcon(q.category), options: q.options,
       myChoice: m.answers[meId]?.[m.qIndex]?.choice ?? null,
       ...(reveal ? { answer: q.answer,
         choices: Object.fromEntries(m.players.map(p => [p.id, m.answers[p.id][m.qIndex]?.choice ?? null])) } : {}),
@@ -242,15 +309,15 @@ function matchState(m, meId) {
     result: m.phase === "finished" ? m.result : null,
     rematchVotes: m.rematchVotes,
     review: m.phase === "finished" ? m.questions.map((qq, i) => ({
-      text: qq.q, options: qq.options, answer: qq.answer,
+      text: qq.q, category: qq.category, categoryIcon: categoryIcon(qq.category), options: qq.options, answer: qq.answer,
       choices: Object.fromEntries(m.players.map(p => [p.id, m.answers[p.id][i]?.choice ?? null])) })) : null,
   };
   return state;
 }
 
 // ---------- المطابقة ----------
-function tryMatch(mode) {
-  const waiting = queue.filter(e => e.mode === mode);
+function tryMatch(mode, category) {
+  const waiting = queue.filter(e => e.mode === mode && (e.category||"all") === (category||"all"));
   if (waiting.length < 2) return null;
   const [first, ...rest] = waiting;
   const close = rest.filter(e => Math.abs(e.rating - first.rating) <= 200);
@@ -260,7 +327,7 @@ function tryMatch(mode) {
   for (const e of [first, partner]) queue.splice(queue.indexOf(e), 1);
   const p1 = playerById(first.playerId), p2 = playerById(partner.playerId);
   if (!p1 || !p2) return null;
-  const m = createMatch("stranger", mode, [p1, p2]);
+  const m = createMatch("stranger", mode, [p1, p2], null, category);
   first.matchId = m.id; partner.matchId = m.id;
   matchedPlayers.set(p1.id, m.id); matchedPlayers.set(p2.id, m.id);
   return m;
@@ -344,29 +411,45 @@ const server = http.createServer(async (req, res) => {
     const me = token ? db.players[token] : null;
     const needMe = () => { if (!me) { send(res, 401, { error: "سجّل اسمك ودولتك أولاً" }); return false; } return true; };
 
-    if (p === "/api/config") return send(res, 200, { settings: S(), countries: enabledCountries() });
+    if (p === "/api/config") return send(res, 200, { settings: S(), countries: enabledCountries(),
+      categories: enabledCategories(), queueCount: queue.length });
     if (p === "/api/countries") return send(res, 200, { countries: enabledCountries() });
     if (p === "/api/player" && req.method === "POST") {
       const player = getOrCreatePlayer(token || body.token, cleanName(body.name), body.country);
       return send(res, 200, { token: player.token, player: publicPlayer(player) });
     }
     if (p === "/api/me") { if (!needMe()) return;
-      const history = db.matches.filter(m => m.players.some(x => x.id === me.id)).slice(-20).reverse();
-      return send(res, 200, { player: publicPlayer(me), history }); }
+      const mine = db.matches.filter(m => m.players.some(x => x.id === me.id));
+      const history = mine.slice(-20).reverse().map(m => ({ ...m,
+        categoryIcon: m.category&&m.category!=="all"?categoryIcon(m.category):"🎲",
+        players: m.players.map(x => { const c=countryByCode(x.country);
+          return { ...x, flag:c.flag, countryName:c.name }; }) }));
+      const agg = {};
+      for (const m of mine) { const p = m.players.find(x=>x.id===me.id);
+        for (const [cat,r] of Object.entries(p.catStats||{})) {
+          const a = agg[cat] ||= { category:cat, icon:categoryIcon(cat), correct:0, total:0 };
+          a.correct+=r.correct; a.total+=r.total; } }
+      const categoryStats = Object.values(agg).map(a=>({ ...a,
+        accuracy: a.total?Math.round(100*a.correct/a.total):0 }))
+        .sort((x,y)=>y.accuracy-x.accuracy || y.total-x.total);
+      return send(res, 200, { player: publicPlayer(me), history, categoryStats,
+        strongestCategory: categoryStats.find(a=>a.total>=5) || categoryStats[0] || null,
+        queueCount: queue.length }); }
     if (p === "/api/leaderboard") return send(res, 200,
       { period: url.searchParams.get("period") || "all",
         rows: leaderboard(url.searchParams.get("period") || "all") });
 
     if (p === "/api/queue/join" && req.method === "POST") { if (!needMe() || !playGuard(res,me,"stranger")) return;
-      const mode = cleanMode(body.mode);
-      if (!queue.some(e => e.playerId === me.id))
-        queue.push({ playerId: me.id, mode, since: now(), rating: me.rating });
+      const mode = cleanMode(body.mode), category = cleanCategory(body.category);
+      const qi = queue.findIndex(e => e.playerId === me.id);
+      if (qi >= 0) queue.splice(qi, 1);
+      queue.push({ playerId: me.id, mode, category, since: now(), rating: me.rating });
       matchedPlayers.delete(me.id);
-      tryMatch(mode);
+      tryMatch(mode, category);
       return send(res, 200, queueStatus(me)); }
     if (p === "/api/queue/status") { if (!needMe()) return;
       const e = queue.find(x => x.playerId === me.id);
-      if (e) tryMatch(e.mode);
+      if (e) tryMatch(e.mode, e.category);
       return send(res, 200, queueStatus(me)); }
     if (p === "/api/queue/cancel" && req.method === "POST") { if (!needMe()) return;
       const i = queue.findIndex(x => x.playerId === me.id);
@@ -378,14 +461,14 @@ const server = http.createServer(async (req, res) => {
       const botCountry = shuffle(enabledCountries().filter(c => c.code !== me.country))[0];
       const bot = { id: "bot-" + id(), name: "خصم التدريب", country: botCountry.code,
         rating: me.rating, bot: true };
-      const m = createMatch("training", mode, [me, bot]);
+      const m = createMatch("training", mode, [me, bot], null, cleanCategory(body.category));
       return send(res, 200, { matchId: m.id }); }
 
     if (p === "/api/rooms" && req.method === "POST") { if (!needMe() || !playGuard(res,me,"friend")) return;
       let code; const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
       do { code = Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join(""); }
       while (db.rooms[code]);
-      db.rooms[code] = { code, mode: cleanMode(body.mode), hostId: me.id, guestId: null,
+      db.rooms[code] = { code, mode: cleanMode(body.mode), category: cleanCategory(body.category), hostId: me.id, guestId: null,
         status: "lobby", matchId: null, lastMatchId: null, createdAt: now() };
       save();
       return send(res, 200, { room: roomView(db.rooms[code], me) }); }
@@ -409,7 +492,7 @@ const server = http.createServer(async (req, res) => {
         if (room.status === "playing" && liveMatches.has(room.matchId))
           return send(res, 200, { room: roomView(room, me) });
         const host = playerById(room.hostId), guest = playerById(room.guestId);
-        const m = createMatch("friend", room.mode, [host, guest], room.code);
+        const m = createMatch("friend", room.mode, [host, guest], room.code, room.category);
         room.status = "playing"; room.matchId = m.id; save();
       }
       if (roomMatch[2] === "/leave" && req.method === "POST") {
@@ -441,7 +524,7 @@ const server = http.createServer(async (req, res) => {
         if (m.phase !== "finished") return send(res, 409, { error: "المباراة لم تنتهِ بعد" });
         if (m.type === "training") {
           const bot = m.players.find(x => x.bot);
-          const nm = createMatch("training", m.mode, [me, { ...bot, id: "bot-" + id() }]);
+          const nm = createMatch("training", m.mode, [me, { ...bot, id: "bot-" + id() }], null, m.category);
           return send(res, 200, { matchId: nm.id });
         }
         if (m.type !== "friend") return send(res, 409, { error: "الإعادة متاحة في غرف الأصدقاء والتدريب فقط" });
@@ -449,7 +532,7 @@ const server = http.createServer(async (req, res) => {
         const humans = m.players.filter(x => !x.bot);
         if (humans.every(x => m.rematchVotes.includes(x.id))) {
           const ps = humans.map(x => playerById(x.id));
-          const nm = createMatch(m.type, m.mode, ps, m.roomCode);
+          const nm = createMatch(m.type, m.mode, ps, m.roomCode, m.category);
           m.rematchMatchId = nm.id;
           if (m.roomCode && db.rooms[m.roomCode]) {
             db.rooms[m.roomCode].status = "playing";
@@ -486,7 +569,7 @@ const server = http.createServer(async (req, res) => {
           stats: { players: Object.keys(db.players).length, matches: db.matches.length,
             matchesToday: db.matches.filter(m => m.finishedAt >= today.getTime()).length,
             queue: queue.length, rooms: Object.keys(db.rooms).length,
-            questions: db.questions.length, countries: db.countries.length } });
+            questions: db.questions.length, countries: db.countries.length, categories: db.categories.length } });
       }
       if (p === "/api/admin/settings" && req.method === "POST") {
         const inc = body.settings || {};
@@ -500,8 +583,10 @@ const server = http.createServer(async (req, res) => {
           } return out; };
         if (inc.texts) Object.assign(S().texts, clean(inc.texts,
           Object.fromEntries(Object.keys(DEFAULT_SETTINGS.texts).map(k => [k, "s"]))));
-        if (inc.theme) Object.assign(S().theme, clean(inc.theme,
-          { bg:"c", bg2:"c", card:"c", accent:"c", gold:"c", gold2:"c", text:"c", muted:"c", fontFamily:"s", fontSize:"n" }));
+        if (inc.theme) { const FONTS = ["Almarai","Rubik","Cairo","Tajawal","IBM Plex Sans Arabic"];
+          if (inc.theme.fontFamily !== undefined && !FONTS.includes(inc.theme.fontFamily)) delete inc.theme.fontFamily;
+          Object.assign(S().theme, clean(inc.theme,
+          { bg:"c", bg2:"c", card:"c", accent:"c", gold:"c", gold2:"c", text:"c", muted:"c", fontFamily:"s", fontSize:"n" })); }
         if (inc.sections) Object.assign(S().sections, clean(inc.sections,
           Object.fromEntries(Object.keys(DEFAULT_SETTINGS.sections).map(k => [k, "b"]))));
         if (inc.game) { Object.assign(S().game, clean(inc.game,
@@ -545,6 +630,37 @@ const server = http.createServer(async (req, res) => {
         else if (body.action === "toggle") db.questions[i].enabled = db.questions[i].enabled === false;
         else { if (!validQuestion(body.question)) return send(res, 400, { error: "سؤال غير صالح" });
           db.questions[i] = { id: qm[1], ...normQuestion(body.question) }; }
+        save();
+        return send(res, 200, { ok: true });
+      }
+      if (p === "/api/admin/categories" && req.method === "GET")
+        return send(res, 200, { categories: [...db.categories].sort((a,b)=>(a.order||0)-(b.order||0)),
+          counts: categoryCounts() });
+      if (p === "/api/admin/categories" && req.method === "POST") {
+        const name = String(body.category?.name || "").trim().slice(0, 40);
+        const icon = String(body.category?.icon || "❓").slice(0, 8);
+        if (!name) return send(res, 400, { error: "اسم الفئة مطلوب" });
+        if (db.categories.some(c => c.name === name)) return send(res, 409, { error: "الفئة موجودة مسبقاً" });
+        const c = { name, icon, enabled: true, order: db.categories.length };
+        db.categories.push(c); save();
+        return send(res, 200, { category: c });
+      }
+      const catm = p.match(/^\/api\/admin\/categories\/(.+)$/);
+      if (catm && req.method === "POST") {
+        const name = decodeURIComponent(catm[1]);
+        const i = db.categories.findIndex(c => c.name === name);
+        if (i < 0) return send(res, 404, { error: "الفئة غير موجودة" });
+        if (body.action === "delete") db.categories.splice(i, 1);
+        else if (body.action === "toggle") db.categories[i].enabled = db.categories[i].enabled === false;
+        else {
+          const newName = String(body.category?.name || "").trim().slice(0, 40);
+          if (body.category?.icon) db.categories[i].icon = String(body.category.icon).slice(0, 8);
+          if (newName && newName !== name) {
+            if (db.categories.some(c => c.name === newName)) return send(res, 409, { error: "الفئة موجودة مسبقاً" });
+            db.categories[i].name = newName;
+            db.questions.forEach(q => { if (q.category === name) q.category = newName; });
+          }
+        }
         save();
         return send(res, 200, { ok: true });
       }
@@ -615,7 +731,7 @@ const server = http.createServer(async (req, res) => {
           db.matches = db.matches.filter(m => !(m.type === "stranger" && m.finishedAt >= from));
         } else if (body.scope === "all") {
           if (body.confirm !== "تصفير شامل") return send(res, 400, { error: "اكتب «تصفير شامل» للتأكيد" });
-          const keep = { settings: S(), countries: db.countries, questions: db.questions };
+          const keep = { settings: S(), countries: db.countries, questions: db.questions, categories: db.categories, seedVersion: db.seedVersion };
           db = { players: {}, matches: [], rooms: {}, ...keep };
           queue.length = 0; liveMatches.clear(); matchedPlayers.clear();
         } else return send(res, 400, { error: "نطاق تصفير غير معروف" });
@@ -631,6 +747,8 @@ const server = http.createServer(async (req, res) => {
         db = { players: data.players, matches: data.matches, rooms: data.rooms || {},
           settings: mergeDefaults(data.settings || {}, JSON.parse(JSON.stringify(DEFAULT_SETTINGS))),
           countries: Array.isArray(data.countries) && data.countries.length ? data.countries : db.countries,
+          categories: Array.isArray(data.categories) && data.categories.length ? data.categories : db.categories,
+          seedVersion: data.seedVersion || db.seedVersion,
           questions: Array.isArray(data.questions) && data.questions.length ? data.questions : db.questions };
         queue.length = 0; liveMatches.clear(); matchedPlayers.clear();
         save();
@@ -650,14 +768,17 @@ function queueStatus(me) {
   const matchId = matchedPlayers.get(me.id);
   if (matchId && liveMatches.has(matchId)) return { matched: true, matchId };
   const e = queue.find(x => x.playerId === me.id);
-  return { matched: false, waiting: !!e,
-    waitingCount: e ? queue.filter(x => x.mode === e.mode).length : 0,
+  return { matched: false, waiting: !!e, category: e?.category||"all",
+    categoryIcon: e&&e.category!=="all"?categoryIcon(e.category):"🎲",
+    queueCount: queue.length,
+    waitingCount: e ? queue.filter(x => x.mode === e.mode && (x.category||"all")===e.category).length : 0,
     waitedSeconds: e ? Math.floor((now() - e.since) / 1000) : 0 };
 }
 function roomView(room, me) {
   const view = pid => { const pl = pid && playerById(pid); if (!pl) return null;
     const c = countryByCode(pl.country); return { id: pl.id, name: pl.name, flag: c.flag, countryName: c.name }; };
-  return { code: room.code, mode: room.mode, status: room.status,
+  return { code: room.code, mode: room.mode, category: room.category||"all",
+    categoryIcon: room.category&&room.category!=="all"?categoryIcon(room.category):"🎲", status: room.status,
     isHost: room.hostId === me.id, host: view(room.hostId), guest: view(room.guestId),
     matchId: room.status === "playing" ? room.matchId : null };
 }
@@ -674,7 +795,7 @@ function serveStatic(req, res, p) {
   res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream",
     "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:" });
+    "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self' data:" });
   fs.createReadStream(file).pipe(res);
 }
 // تنظيف دوري: غرف قديمة ومباريات منتهية من الذاكرة
