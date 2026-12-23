@@ -1,0 +1,10 @@
+FROM node:20-alpine
+WORKDIR /app
+COPY package.json server.js questions.js ./
+COPY public ./public
+RUN mkdir -p /app/data && chown -R node:node /app
+USER node
+ENV PORT=3000 DATA_FILE=/app/data/db.json
+EXPOSE 3000
+VOLUME ["/app/data"]
+CMD ["node", "server.js"]

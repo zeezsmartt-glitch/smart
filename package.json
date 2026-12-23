@@ -1,0 +1,10 @@
+{
+  "name": "smartest-country",
+  "version": "1.0.0",
+  "description": "أذكى دولة — لعبة أسئلة معلومات عامة بين الدول",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js" },
+  "license": "UNLICENSED",
+  "private": true
+}
