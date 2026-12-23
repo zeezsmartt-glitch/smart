@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أذكى دولة — تحدَّ العالم بمعلوماتك</title>
+<meta name="description" content="مباراة أسئلة معلومات عامة ضد لاعب من دولة أخرى. كل إجابة تحتسب لدولتك في ترتيب الدول.">
+<style>
+:root{--navy:#0b1530;--navy2:#12204a;--gold:#e8b64c;--gold2:#f6d488;--ink:#eef2ff;--muted:#a9b6d8;--card:#16255c;--line:#2a3c7d;--good:#2fbf71;--bad:#e5534b;--accent:#22357a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,var(--navy2),var(--navy));color:var(--ink);min-height:100vh}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px 48px}
+header{text-align:center;padding:14px 0 4px}
+h1{font-size:42px;margin:0;color:var(--gold2)}
+.sub{color:var(--muted);margin:6px 0 0;font-size:15px}
+.card{background:linear-gradient(180deg,var(--card),var(--navy2));border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 6px}
+input,select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font-size:17px}
+.btn{display:block;width:100%;padding:15px;border:0;border-radius:14px;font-size:18px;font-weight:700;cursor:pointer;margin-top:12px;background:var(--accent);color:var(--ink)}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#3a2a05}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);font-size:15px;padding:11px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.seg{display:flex;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}
+.seg button{flex:1;padding:11px;background:transparent;border:0;color:var(--muted);font-size:16px;cursor:pointer}
+.seg button.on{background:var(--gold);color:#3a2a05;font-weight:700}
+.stats{display:flex;justify-content:space-around;text-align:center;margin-top:14px}
+.stats b{display:block;font-size:24px;color:var(--gold2)}.stats span{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:8px;margin-top:12px}
+.tabs button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:15px}
+.tabs button.on{background:var(--gold);color:#3a2a05;font-weight:700;border-color:var(--gold)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-size:12px}tr.me td{background:rgba(232,182,76,.12)}
+.vs{display:flex;align-items:center;justify-content:space-between;text-align:center}
+.vs .who{flex:1}.vs .flag{font-size:44px}.vs .nm{font-weight:700}.vs .ct{color:var(--muted);font-size:13px}
+.score{font-size:34px;font-weight:800;color:var(--gold2);min-width:110px}
+.timerbar{height:10px;background:rgba(0,0,0,.3);border-radius:99px;overflow:hidden;margin-top:14px}
+.timerbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width 1s linear}
+.qmeta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:12px}
+.qtext{font-size:22px;font-weight:700;line-height:1.55;margin:10px 0 4px}
+.opt{display:block;width:100%;text-align:right;padding:15px;margin-top:10px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font-size:17px;cursor:pointer}
+.opt.picked{border-color:var(--gold);background:rgba(232,182,76,.15)}
+.opt.right{border-color:var(--good);background:rgba(47,191,113,.18)}
+.opt.wrong{border-color:var(--bad);background:rgba(229,83,75,.16)}
+.note{color:var(--muted);font-size:13px;line-height:1.8}
+.big{font-size:30px;font-weight:800;text-align:center}
+.code{font-size:38px;font-weight:800;letter-spacing:6px;text-align:center;color:var(--gold2);direction:ltr}
+.spin{width:54px;height:54px;border:5px solid var(--line);border-top-color:var(--gold);border-radius:50%;margin:18px auto;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.err{color:#ff9d97;text-align:center;margin-top:10px;min-height:20px}
+.hidden{display:none!important}
+.review div{border-bottom:1px solid var(--line);padding:10px 0;font-size:15px;line-height:1.7}
+.hist div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0;font-size:14px}
+.banner{background:rgba(229,83,75,.18);border:1px solid var(--bad);border-radius:14px;padding:14px;text-align:center;margin-top:16px;font-weight:700}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1 id="t-siteName">🏆 أذكى دولة</h1><p class="sub" id="t-tagline"></p></header>
+<div class="banner hidden" id="maintenance"></div>
+
+<section id="scr-home">
+  <div class="card">
+    <label id="t-nameLabel"></label><input id="name" maxlength="24" placeholder="مثال: ZE">
+    <label id="t-countryLabel"></label><select id="country"></select>
+    <label id="t-modeLabel"></label>
+    <div class="seg" id="modeSeg">
+      <button data-mode="normal" class="on" id="t-modeNormal"></button>
+      <button data-mode="advanced" id="t-modeAdvanced"></button>
+    </div>
+    <div class="stats" id="myStats"></div>
+    <button class="btn gold" id="btnQueue"></button>
+    <div class="row" id="friendRow">
+      <button class="btn" id="btnCreateRoom"></button>
+      <button class="btn" id="btnJoinShow"></button>
+    </div>
+    <div id="joinBox" class="hidden">
+      <label id="t-roomCodeLabel"></label>
+      <input id="joinCode" maxlength="6" style="text-transform:uppercase;text-align:center;letter-spacing:4px" placeholder="ABC123">
+      <button class="btn gold" id="btnJoin"></button>
+    </div>
+    <button class="btn ghost" id="btnTraining"></button>
+    <div class="err" id="homeErr"></div>
+  </div>
+
+  <div class="card" id="sec-leaderboard">
+    <b style="font-size:19px" id="t-leaderboardTitle"></b>
+    <div class="tabs" id="lbTabs">
+      <button data-p="week" id="t-tabWeek"></button>
+      <button data-p="season" id="t-tabSeason"></button>
+      <button data-p="all" class="on" id="t-tabAll"></button>
+    </div>
+    <div id="lb"></div><p class="note" id="t-leaderboardNote"></p>
+  </div>
+
+  <div class="card" id="sec-history">
+    <b style="font-size:19px" id="t-historyTitle"></b>
+    <div class="hist" id="history"></div>
+  </div>
+
+  <div class="card" id="sec-how">
+    <b style="font-size:19px" id="t-howTitle"></b>
+    <p class="note" id="t-howText"></p>
+  </div>
+</section>
+
+<section id="scr-wait" class="hidden"><div class="card" style="text-align:center">
+  <div class="spin"></div><div class="big" id="t-searching"></div>
+  <p class="note" id="waitNote"></p>
+  <button class="btn ghost" id="btnCancelWait"></button>
+</div></section>
+
+<section id="scr-room" class="hidden"><div class="card" style="text-align:center">
+  <p class="note" id="t-roomHint"></p>
+  <div class="code" id="roomCode"></div>
+  <button class="btn" id="btnCopy"></button>
+  <div class="vs" style="margin-top:18px">
+    <div class="who"><div class="flag" id="hostFlag"></div><div class="nm" id="hostName"></div><div class="ct" id="hostCt"></div></div>
+    <div class="score">ضد</div>
+    <div class="who"><div class="flag" id="guestFlag">⏳</div><div class="nm" id="guestName"></div><div class="ct" id="guestCt"></div></div>
+  </div>
+  <button class="btn gold hidden" id="btnStartRoom"></button>
+  <p class="note" id="t-friendNote"></p>
+  <button class="btn ghost" id="btnLeaveRoom"></button>
+  <div class="err" id="roomErr"></div>
+</div></section>
+
+<section id="scr-match" class="hidden"><div class="card">
+  <div class="vs">
+    <div class="who"><div class="flag" id="mFlag1"></div><div class="nm" id="mName1"></div><div class="ct" id="mCt1"></div></div>
+    <div class="score" id="mScore">0 — 0</div>
+    <div class="who"><div class="flag" id="mFlag2"></div><div class="nm" id="mName2"></div><div class="ct" id="mCt2"></div></div>
+  </div>
+  <div id="matchBody"></div>
+</div></section>
+
+<footer><span id="t-footer"></span><br><span id="t-footer2"></span></footer>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let token=localStorage.getItem("sc_token")||"", me=null, mode="normal",
+    pollTimer=null, currentMatch=null, currentRoom=null, CFG=null;
+const T=k=>(CFG?.settings.texts[k])||k;
+async function api(path,body){
+  const r=await fetch(path,{method:body?"POST":"GET",
+    headers:{"Content-Type":"application/json","x-token":token},
+    body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error||"حدث خطأ");
+  return d;
+}
+function show(id){["scr-home","scr-wait","scr-room","scr-match"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
+function stopPoll(){clearInterval(pollTimer);pollTimer=null;}
+function applyConfig(cfg){
+  CFG=cfg; const s=cfg.settings, t=s.texts, th=s.theme;
+  const set=(id,v)=>{const e=$(id); if(e) e.textContent=v;};
+  document.title=t.siteName;
+  set("t-siteName","🏆 "+t.siteName); set("t-tagline",t.tagline);
+  set("t-nameLabel",t.nameLabel); set("t-countryLabel",t.countryLabel); set("t-modeLabel",t.modeLabel);
+  set("t-modeNormal",t.modeNormal); set("t-modeAdvanced",t.modeAdvanced);
+  set("btnQueue",t.playRandom); set("btnCreateRoom",t.createRoom); set("btnJoinShow",t.joinRoom);
+  set("t-roomCodeLabel",t.roomCodeLabel); set("btnJoin",t.joinBtn); set("btnTraining",t.trainingBtn);
+  set("t-leaderboardTitle",t.leaderboardTitle); set("t-leaderboardNote",t.leaderboardNote);
+  set("t-tabWeek",t.tabWeek); set("t-tabSeason",t.tabSeason); set("t-tabAll",t.tabAll);
+  set("t-historyTitle",t.historyTitle); set("t-howTitle",t.howTitle); set("t-howText",t.howText);
+  set("t-searching",t.searching); set("btnCancelWait",t.cancel);
+  set("t-roomHint",t.roomHint); set("btnCopy",t.copyCode); set("guestName",t.waitingFriend);
+  set("btnStartRoom",t.startMatch); set("t-friendNote",t.friendNote); set("btnLeaveRoom",t.leaveRoom);
+  set("t-footer",t.footer); set("t-footer2",t.footer2);
+  const r=document.documentElement.style;
+  r.setProperty("--navy",th.bg); r.setProperty("--navy2",th.bg2); r.setProperty("--card",th.card);
+  r.setProperty("--accent",th.accent); r.setProperty("--gold",th.gold); r.setProperty("--gold2",th.gold2);
+  r.setProperty("--ink",th.text); r.setProperty("--muted",th.muted);
+  document.body.style.fontFamily=th.fontFamily+",system-ui,sans-serif";
+  document.body.style.fontSize=th.fontSize+"px";
+  $("sec-leaderboard").classList.toggle("hidden",!s.sections.leaderboard);
+  $("sec-history").classList.toggle("hidden",!s.sections.history);
+  $("sec-how").classList.toggle("hidden",!s.sections.how);
+  $("myStats").classList.toggle("hidden",!s.sections.stats);
+  $("btnTraining").classList.toggle("hidden",!(s.sections.training&&s.game.training));
+  $("friendRow").classList.toggle("hidden",!(s.sections.friends&&s.game.friend));
+  $("btnQueue").classList.toggle("hidden",!s.game.stranger);
+  $("t-modeAdvanced").classList.toggle("hidden",!s.game.advanced);
+  const m=$("maintenance");
+  m.classList.toggle("hidden",!s.game.maintenance);
+  m.textContent=s.game.maintenanceMsg;
+  $("country").innerHTML=cfg.countries.map(c=>`<option value="${c.code}">${c.flag} ${c.name}</option>`).join("");
+  $("country").value=localStorage.getItem("sc_country")||cfg.countries[0]?.code||"SA";
+}
+async function ensurePlayer(){
+  const name=$("name").value.trim()||"لاعب", country=$("country").value;
+  localStorage.setItem("sc_name",name); localStorage.setItem("sc_country",country);
+  const d=await api("/api/player",{name,country});
+  token=d.token; localStorage.setItem("sc_token",token); me=d.player; renderStats(); return me;
+}
+function renderStats(){
+  if(!me)return;
+  $("myStats").innerHTML=
+   `<div><b>${me.rating}</b><span>${T("statRating")}</span></div>
+    <div><b>${me.games}</b><span>${T("statGames")}</span></div>
+    <div><b>${me.wins}/${me.losses}/${me.draws}</b><span>${T("statRecord")}</span></div>
+    <div><b>${me.accuracy}%</b><span>${T("statAccuracy")}</span></div>`;
+}
+async function loadHome(){
+  stopPoll(); show("scr-home");
+  try{ applyConfig(await api("/api/config")); }catch{}
+  try{
+    const d=await api("/api/me"); me=d.player; renderStats();
+    $("history").innerHTML=d.history.length?d.history.map(m=>{
+      const mine=m.players.find(p=>p.id===me.id), opp=m.players.find(p=>p.id!==me.id);
+      const res=m.winnerId===null?"تعادل 🤝":m.winnerId===me.id?"فوز ✅":"خسارة ❌";
+      const type=m.type==="stranger"?"غريب":m.type==="friend"?"صديق":"تدريب";
+      const delta=m.type==="stranger"?` (${mine.delta>0?"+":""}${mine.delta})`:"";
+      return `<div><span>${res} ضد ${opp.name} — ${type}</span><span>${mine.score}–${opp.score}${delta}</span></div>`;
+    }).join(""):`<p class="note">${T("historyEmpty")}</p>`;
+  }catch{ $("history").innerHTML=`<p class="note">${T("historyEmpty")}</p>`; }
+  loadLeaderboard(document.querySelector("#lbTabs .on").dataset.p);
+}
+async function loadLeaderboard(period){
+  try{
+    const d=await api("/api/leaderboard?period="+period);
+    $("lb").innerHTML=d.rows.length
+      ?`<table><tr><th>#</th><th>الدولة</th><th>التصنيف</th><th>مباريات</th><th>دقة</th></tr>`+
+       d.rows.map((r,i)=>`<tr class="${me&&r.code===me.country?"me":""}"><td>${i+1}</td>
+         <td>${r.flag} ${r.name}</td><td><b>${r.rating}</b></td><td>${r.games}</td><td>${r.accuracy}%</td></tr>`).join("")+`</table>`
+      :`<p class="note">لا مباريات محسوبة في هذه الفترة بعد. كن أول من يرفع دولته!</p>`;
+  }catch{ $("lb").innerHTML=`<p class="note">تعذر تحميل الترتيب.</p>`; }
+}
+$("btnQueue").onclick=async()=>{
+  try{
+    await ensurePlayer(); show("scr-wait");
+    await api("/api/queue/join",{mode}); stopPoll();
+    pollTimer=setInterval(async()=>{
+      try{ const s=await api("/api/queue/status");
+        $("waitNote").textContent=`منتظرون الآن في هذا الوضع: ${s.waitingCount} — انتظرت ${s.waitedSeconds} ثانية`;
+        if(s.matched){stopPoll();openMatch(s.matchId);}
+      }catch{}
+    },1000);
+  }catch(e){$("homeErr").textContent=e.message;show("scr-home");}
+};
+$("btnCancelWait").onclick=async()=>{stopPoll();try{await api("/api/queue/cancel",{});}catch{}loadHome();};
+$("btnCreateRoom").onclick=async()=>{
+  try{await ensurePlayer();const d=await api("/api/rooms",{mode});openRoom(d.room);}
+  catch(e){$("homeErr").textContent=e.message;}
+};
+$("btnJoinShow").onclick=()=>$("joinBox").classList.toggle("hidden");
+$("btnJoin").onclick=async()=>{
+  try{await ensurePlayer();const d=await api("/api/rooms/join",{code:$("joinCode").value});openRoom(d.room);}
+  catch(e){$("homeErr").textContent=e.message;}
+};
+function openRoom(room){
+  currentRoom=room;show("scr-room");renderRoom(room);stopPoll();
+  pollTimer=setInterval(async()=>{
+    try{const d=await api("/api/rooms/"+currentRoom.code);currentRoom=d.room;renderRoom(d.room);
+      if(d.room.matchId){stopPoll();openMatch(d.room.matchId);}
+    }catch(e){stopPoll();$("roomErr").textContent=e.message;}
+  },1000);
+}
+function renderRoom(room){
+  $("roomCode").textContent=room.code;
+  $("hostFlag").textContent=room.host.flag;$("hostName").textContent=room.host.name;$("hostCt").textContent=room.host.countryName;
+  if(room.guest){$("guestFlag").textContent=room.guest.flag;$("guestName").textContent=room.guest.name;$("guestCt").textContent=room.guest.countryName;}
+  $("btnStartRoom").classList.toggle("hidden",!(room.isHost&&room.guest));
+  if(!room.isHost&&room.guest)$("roomErr").textContent="بانتظار المضيف ليبدأ المباراة…";
+}
+$("btnCopy").onclick=()=>navigator.clipboard?.writeText(currentRoom.code);
+$("btnStartRoom").onclick=async()=>{
+  try{const d=await api(`/api/rooms/${currentRoom.code}/start`,{});
+    if(d.room.matchId){stopPoll();openMatch(d.room.matchId);}}
+  catch(e){$("roomErr").textContent=e.message;}
+};
+$("btnLeaveRoom").onclick=async()=>{stopPoll();try{await api(`/api/rooms/${currentRoom.code}/leave`,{});}catch{}loadHome();};
+$("btnTraining").onclick=async()=>{
+  try{await ensurePlayer();const d=await api("/api/training",{mode});openMatch(d.matchId);}
+  catch(e){$("homeErr").textContent=e.message;}
+};
+function openMatch(matchId){
+  currentMatch=matchId;show("scr-match");
+  const tick=async()=>{
+    try{const d=await api("/api/match/"+currentMatch);renderMatch(d.state);
+      if(d.state.rematchMatchId&&d.state.rematchMatchId!==currentMatch)openMatch(d.state.rematchMatchId);
+    }catch(e){stopPoll();$("matchBody").innerHTML=`<p class="err">${e.message}</p><button class="btn" onclick="loadHome()">${T("home")}</button>`;}
+  };
+  stopPoll();tick();pollTimer=setInterval(tick,1000);
+}
+function renderMatch(s){
+  const mine=s.players.find(p=>p.isMe),opp=s.players.find(p=>!p.isMe);
+  $("mFlag1").textContent=mine.flag;$("mName1").textContent=mine.name+" (أنت)";
+  $("mCt1").textContent=`${mine.countryName} • ${mine.rating}`;
+  $("mFlag2").textContent=opp.flag;$("mName2").textContent=opp.name;
+  $("mCt2").textContent=`${opp.countryName} • ${opp.rating}${opp.bot?" • محاكاة":""}`;
+  $("mScore").textContent=`${mine.score} — ${opp.score}`;
+  const body=$("matchBody");
+  if(s.phase==="finished"){
+    const win=s.result.winnerId===mine.id,draw=s.result.winnerId===null,delta=s.result.deltas[mine.id];
+    body.innerHTML=`
+      <div class="big" style="margin-top:16px">${draw?T("draw"):win?T("win"):T("lose")}</div>
+      <p class="note" style="text-align:center">${s.result.resignedBy?"انتهت المباراة بالانسحاب. ":""}
+      ${s.type==="stranger"?`تغيّر تصنيفك: <b>${delta>0?"+":""}${delta}</b>`:
+        s.type==="friend"?"مباراة أصدقاء — لا تغيير في التصنيف.":"تدريب — لا تغيير في التصنيف."}</p>
+      <div class="review">${s.review.map((q,i)=>`<div><b>${i+1}. ${q.text}</b><br>
+        الصحيحة: <span style="color:var(--good)">${q.options[q.answer]}</span><br>
+        إجابتك: ${q.choices[mine.id]===null?"— (انتهى الوقت)":q.options[q.choices[mine.id]]} ${q.choices[mine.id]===q.answer?"✅":"❌"} •
+        إجابة الخصم: ${q.choices[opp.id]===null?"—":q.options[q.choices[opp.id]]} ${q.choices[opp.id]===q.answer?"✅":"❌"}</div>`).join("")}</div>
+      ${s.type!=="stranger"?`<button class="btn gold" id="btnRematch">${T("rematch")}${s.type==="friend"?" (بموافقة الطرفين)":""}</button>`:""}
+      <button class="btn" onclick="loadHome()">${T("home")}</button>
+      <div class="err" id="rematchNote">${s.rematchVotes.length?"طلب الإعادة: "+s.rematchVotes.length+" من 2":""}</div>`;
+    const rb=$("btnRematch");
+    if(rb)rb.onclick=async()=>{
+      try{const d=await api(`/api/match/${currentMatch}/rematch`,{});
+        if(d.matchId)openMatch(d.matchId);else $("rematchNote").textContent="بانتظار موافقة صديقك على الإعادة…";
+      }catch(e){$("rematchNote").textContent=e.message;}
+    };
+    return;
+  }
+  const q=s.question,reveal=s.phase==="reveal";
+  body.innerHTML=`
+    <div class="qmeta"><span>السؤال ${s.qIndex+1} من ${s.total} • ${q.category}</span>
+    <span>${s.type==="training"?"تدريب":s.type==="friend"?"صديق":"مباراة مصنّفة"} • ${opp.answered?"الخصم أجاب ✓":"الخصم يفكر…"}</span></div>
+    <div class="timerbar"><i style="width:${reveal?0:s.secondsLeft/s.seconds*100}%"></i></div>
+    <div class="qmeta"><span></span><span>${reveal?"":"⏱ "+s.secondsLeft+" ثانية"}</span></div>
+    <div class="qtext">${q.text}</div>
+    ${q.options.map((o,i)=>{
+      let cls="opt";
+      if(reveal&&i===q.answer)cls+=" right";
+      else if(reveal&&q.myChoice===i)cls+=" wrong";
+      else if(q.myChoice===i)cls+=" picked";
+      return `<button class="${cls}" data-i="${i}" ${q.myChoice!==null||reveal?"disabled":""}>${o}${reveal&&q.choices[opp.id]===i?" 👤":""}</button>`;
+    }).join("")}
+    ${reveal?`<p class="note" style="text-align:center">👤 = اختيار الخصم</p>`:""}
+    <button class="btn ghost" id="btnResign">${T("resign")}${s.type==="stranger"?" (يكلّف ضعف الخسارة)":""}</button>`;
+  body.querySelectorAll(".opt").forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    try{const d=await api(`/api/match/${currentMatch}/answer`,{choice:Number(b.dataset.i)});renderMatch(d.state);}catch{}
+  });
+  $("btnResign").onclick=async()=>{
+    if(!confirm("متأكد من الانسحاب؟"))return;
+    try{const d=await api(`/api/match/${currentMatch}/resign`,{});renderMatch(d.state);}catch{}
+  };
+}
+document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>{
+  mode=b.dataset.mode;
+  document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.toggle("on",x===b));
+});
+document.querySelectorAll("#lbTabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#lbTabs button").forEach(x=>x.classList.toggle("on",x===b));
+  loadLeaderboard(b.dataset.p);
+});
+(async()=>{
+  $("name").value=localStorage.getItem("sc_name")||"";
+  try{applyConfig(await api("/api/config"));}catch{}
+  if(token){try{const m=await api("/api/me");me=m.player;renderStats();}catch{token="";}}
+  loadHome();
+})();
+</script>
+</body>
+</html>

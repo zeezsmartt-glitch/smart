@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة تحكم الأدمن — أذكى دولة</title>
+<style>
+:root{--bg:#0b1530;--card:#16255c;--line:#2a3c7d;--gold:#e8b64c;--ink:#eef2ff;--muted:#a9b6d8;--bad:#e5534b;--good:#2fbf71}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:900px;margin:0 auto;padding:18px 14px 60px}
+h1{color:var(--gold);font-size:28px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);font-size:15px}
+textarea{min-height:64px}
+.btn{padding:11px 18px;border:0;border-radius:11px;background:#22357a;color:var(--ink);font-weight:700;cursor:pointer;margin:6px 0 0 6px;font-size:15px}
+.btn.gold{background:var(--gold);color:#3a2a05}.btn.danger{background:var(--bad);color:#fff}.btn.small{padding:6px 10px;font-size:13px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tabs button{padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.tabs button.on{background:var(--gold);color:#3a2a05;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 16px}
+.stats{display:flex;flex-wrap:wrap;gap:18px}.stats b{display:block;font-size:26px;color:var(--gold)}.stats span{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 5px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+.err{color:#ff9d97;min-height:20px}.ok{color:var(--good)}
+.hidden{display:none!important}.note{color:var(--muted);font-size:13px;line-height:1.8}
+.switch{display:flex;align-items:center;gap:10px;margin-top:12px}.switch input{width:auto;transform:scale(1.4)}
+input[type=color]{height:46px;padding:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🛠️ لوحة تحكم الأدمن</h1>
+
+<div class="card" id="loginCard">
+  <label>كلمة مرور الأدمن (ADMIN_PASSWORD)</label>
+  <input type="password" id="password" autocomplete="current-password">
+  <button class="btn gold" id="btnLogin">دخول</button>
+  <div class="err" id="loginErr"></div>
+  <p class="note">إن لم تُضبط كلمة المرور في متغيرات بيئة الاستضافة فاللوحة معطّلة. راجع README.</p>
+</div>
+
+<div id="panel" class="hidden">
+  <div class="card"><div class="stats" id="dashStats"></div>
+    <button class="btn small" id="btnRefresh">🔄 تحديث</button>
+    <button class="btn small" id="btnLogout">تسجيل خروج</button>
+    <a href="/" style="color:var(--gold)">فتح الموقع ↗</a>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-t="texts" class="on">النصوص</button><button data-t="theme">المظهر</button>
+    <button data-t="game">اللعبة والأقسام</button><button data-t="questions">الأسئلة</button>
+    <button data-t="countries">الدول</button><button data-t="players">اللاعبون</button>
+    <button data-t="matches">المباريات</button><button data-t="backup">نسخ احتياطي وتصفير</button>
+  </div>
+  <div class="err" id="msg"></div>
+
+  <div class="card tab" id="tab-texts"><h3>كل نصوص الصفحة</h3><div class="grid" id="textsForm"></div>
+    <button class="btn gold" data-save="texts">حفظ النصوص</button></div>
+
+  <div class="card tab hidden" id="tab-theme"><h3>الألوان والخط</h3><div class="grid" id="themeForm"></div>
+    <button class="btn gold" data-save="theme">حفظ المظهر</button></div>
+
+  <div class="card tab hidden" id="tab-game"><h3>إعدادات اللعبة</h3><div class="grid" id="gameForm"></div>
+    <h3>إظهار/إخفاء أقسام الرئيسية</h3><div id="sectionsForm"></div>
+    <button class="btn gold" data-save="game">حفظ إعدادات اللعبة والأقسام</button></div>
+
+  <div class="card tab hidden" id="tab-questions">
+    <h3>الأسئلة <span id="qCount"></span></h3>
+    <input id="qSearch" placeholder="بحث في الأسئلة أو الفئات…">
+    <div class="row" style="display:flex;gap:8px;margin-top:8px">
+      <select id="qLevelFilter"><option value="">كل المستويات</option><option value="normal">عادي</option><option value="advanced">متقدم</option></select>
+      <button class="btn" id="btnExportQ">⬇ تصدير JSON</button>
+      <label class="btn" style="margin-top:6px">⬆ استيراد JSON<input type="file" id="importQ" accept=".json" class="hidden"></label>
+    </div>
+    <div id="qList" style="max-height:420px;overflow:auto;margin-top:10px"></div>
+    <h3 id="qFormTitle">إضافة سؤال</h3>
+    <input type="hidden" id="qId">
+    <label>نص السؤال</label><textarea id="qText"></textarea>
+    <div class="grid">
+      <div><label>الخيار 1</label><input class="qOpt"></div><div><label>الخيار 2</label><input class="qOpt"></div>
+      <div><label>الخيار 3</label><input class="qOpt"></div><div><label>الخيار 4</label><input class="qOpt"></div>
+      <div><label>رقم الإجابة الصحيحة (1-4)</label><input id="qAnswer" type="number" min="1" max="4" value="1"></div>
+      <div><label>الفئة</label><input id="qCat" value="عام"></div>
+      <div><label>المستوى</label><select id="qLevel"><option value="normal">عادي</option><option value="advanced">متقدم</option></select></div>
+    </div>
+    <button class="btn gold" id="btnSaveQ">حفظ السؤال</button>
+    <button class="btn" id="btnClearQ">سؤال جديد</button>
+  </div>
+
+  <div class="card tab hidden" id="tab-countries"><h3>الدول</h3>
+    <div id="cList"></div>
+    <h3>إضافة دولة</h3><div class="grid">
+      <div><label>الرمز (حرفان)</label><input id="cCode" maxlength="3" placeholder="SA"></div>
+      <div><label>الاسم</label><input id="cName"></div>
+      <div><label>العلم (إيموجي)</label><input id="cFlag" placeholder="🇸🇦"></div>
+    </div>
+    <button class="btn gold" id="btnAddC">إضافة دولة</button>
+  </div>
+
+  <div class="card tab hidden" id="tab-players"><h3>اللاعبون</h3><div id="pList"></div></div>
+  <div class="card tab hidden" id="tab-matches"><h3>آخر المباريات</h3><div id="mList"></div></div>
+
+  <div class="card tab hidden" id="tab-backup"><h3>النسخ الاحتياطي</h3>
+    <button class="btn gold" id="btnBackup">⬇ تنزيل نسخة احتياطية JSON</button>
+    <label class="btn">⬆ استعادة من ملف<input type="file" id="restoreFile" accept=".json" class="hidden"></label>
+    <h3>التصفير</h3>
+    <button class="btn" id="btnResetLb">تصفير ترتيب الدول (كل الوقت)</button>
+    <button class="btn" id="btnResetSeason">تصفير موسم هذا الشهر</button>
+    <p class="note">التصفير الشامل يحذف اللاعبين والمباريات والغرف، ويبقي النصوص والإعدادات والأسئلة والدول.</p>
+    <label>اكتب «تصفير شامل» للتأكيد</label><input id="resetConfirm">
+    <button class="btn danger" id="btnResetAll">⚠️ تصفير شامل</button>
+  </div>
+</div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let atok=sessionStorage.getItem("sc_admin")||"", SET=null, QUESTIONS=[], COUNTRIES=[];
+async function api(path,body){
+  const r=await fetch(path,{method:body?"POST":"GET",
+    headers:{"Content-Type":"application/json","x-admin-session":atok},
+    body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||"حدث خطأ");
+  return d;
+}
+function msg(t,ok){$("msg").textContent=t;$("msg").className=ok?"ok":"err";}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+$("btnLogin").onclick=async()=>{
+  try{const d=await api("/api/admin/login",{password:$("password").value});
+    atok=d.token;sessionStorage.setItem("sc_admin",atok);enter();
+  }catch(e){$("loginErr").textContent=e.message;}
+};
+$("password").onkeydown=e=>{if(e.key==="Enter")$("btnLogin").click();};
+$("btnLogout").onclick=async()=>{try{await api("/api/admin/logout",{});}catch{}
+  atok="";sessionStorage.removeItem("sc_admin");location.reload();};
+$("btnRefresh").onclick=()=>enter();
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hidden",t.id!=="tab-"+b.dataset.t));
+  if(b.dataset.t==="questions")loadQuestions();
+  if(b.dataset.t==="countries")loadCountries();
+  if(b.dataset.t==="players")loadPlayers();
+  if(b.dataset.t==="matches")loadMatches();
+});
+
+const TEXT_LABELS={siteName:"اسم الموقع",tagline:"الوصف تحت العنوان",nameLabel:"عنوان حقل الاسم",
+countryLabel:"عنوان حقل الدولة",modeLabel:"عنوان وضع الأسئلة",modeNormal:"زر عادي",modeAdvanced:"زر متقدم",
+playRandom:"زر اللعب ضد غريب",createRoom:"زر إنشاء غرفة",joinRoom:"زر الانضمام برمز",joinBtn:"زر انضمام",
+roomCodeLabel:"عنوان رمز الغرفة",trainingBtn:"زر التدريب",leaderboardTitle:"عنوان ترتيب الدول",
+leaderboardNote:"ملاحظة ترتيب الدول",tabWeek:"تبويب الأسبوع",tabSeason:"تبويب الموسم",tabAll:"تبويب كل الوقت",
+historyTitle:"عنوان آخر مبارياتي",historyEmpty:"رسالة لا مباريات",howTitle:"عنوان كيف يعمل التصنيف",
+howText:"نص كيف يعمل التصنيف",searching:"نص البحث عن خصم",cancel:"زر إلغاء",roomHint:"شرح رمز الغرفة",
+copyCode:"زر نسخ الرمز",waitingFriend:"نص انتظار الصديق",startMatch:"زر بدء المباراة",
+friendNote:"ملاحظة مباريات الأصدقاء",leaveRoom:"زر مغادرة الغرفة",home:"زر الرئيسية",rematch:"زر إعادة مباراة",
+win:"رسالة الفوز",lose:"رسالة الخسارة",draw:"رسالة التعادل",resign:"زر الانسحاب",
+footer:"تذييل الصفحة",footer2:"سطر التذييل الثاني",statRating:"إحصائية تصنيفي",statGames:"إحصائية مباراة",
+statRecord:"إحصائية فوز/خسارة/تعادل",statAccuracy:"إحصائية دقة الإجابات"};
+const THEME_LABELS={bg:"لون الخلفية",bg2:"تدرج الخلفية العلوي",card:"لون البطاقات",accent:"لون الأزرار",
+gold:"اللون الذهبي/المميز",gold2:"الذهبي الفاتح",text:"لون النص",muted:"لون النص الثانوي",
+fontFamily:"الخط (اسم خط نظام)",fontSize:"حجم الخط الأساسي"};
+const GAME_LABELS={questionsCount:"عدد أسئلة المباراة",seconds:"ثواني السؤال",startRating:"التصنيف الابتدائي",
+kEarly:"حد Elo للمباريات الأولى",kLate:"حد Elo بعدها",earlyGames:"عدد المباريات الأولى",
+stranger:"تفعيل مطابقة الغرباء",friend:"تفعيل غرف الأصدقاء",training:"تفعيل التدريب",
+advanced:"تفعيل الوضع المتقدم",maintenance:"وضع الصيانة (إيقاف اللعب)",maintenanceMsg:"رسالة الصيانة"};
+const SECTION_LABELS={leaderboard:"ترتيب الدول",training:"زر التدريب",friends:"أزرار الأصدقاء",
+stats:"إحصائيات اللاعب",history:"آخر مبارياتي",how:"كيف يعمل التصنيف"};
+
+function buildForms(){
+  $("textsForm").innerHTML=Object.entries(SET.texts).map(([k,v])=>
+    `<div><label>${TEXT_LABELS[k]||k}</label>${String(v).length>90
+      ?`<textarea data-text="${k}">${esc(v)}</textarea>`
+      :`<input data-text="${k}" value="${esc(v)}">`}</div>`).join("");
+  $("themeForm").innerHTML=Object.entries(SET.theme).map(([k,v])=>
+    `<div><label>${THEME_LABELS[k]||k}</label>${k.startsWith("font")&&k!=="fontSize"
+      ?`<input data-theme="${k}" value="${esc(v)}">`
+      :k==="fontSize"?`<input data-theme="${k}" type="number" value="${v}">`
+      :`<input data-theme="${k}" type="color" value="${v}">`}</div>`).join("");
+  $("gameForm").innerHTML=Object.entries(SET.game).map(([k,v])=>
+    typeof v==="boolean"
+      ?`<div class="switch"><input type="checkbox" data-game="${k}" ${v?"checked":""}><span>${GAME_LABELS[k]||k}</span></div>`
+      :`<div><label>${GAME_LABELS[k]||k}</label><input data-game="${k}" value="${esc(v)}"></div>`).join("");
+  $("sectionsForm").innerHTML=Object.entries(SET.sections).map(([k,v])=>
+    `<div class="switch"><input type="checkbox" data-section="${k}" ${v?"checked":""}><span>${SECTION_LABELS[k]||k}</span></div>`).join("");
+}
+document.querySelectorAll("[data-save]").forEach(b=>b.onclick=async()=>{
+  try{
+    const payload={};
+    if(b.dataset.save==="texts"){payload.texts={};
+      document.querySelectorAll("[data-text]").forEach(e=>payload.texts[e.dataset.text]=e.value);}
+    if(b.dataset.save==="theme"){payload.theme={};
+      document.querySelectorAll("[data-theme]").forEach(e=>payload.theme[e.dataset.theme]=
+        e.dataset.theme==="fontSize"?Number(e.value):e.value);}
+    if(b.dataset.save==="game"){payload.game={};payload.sections={};
+      document.querySelectorAll("[data-game]").forEach(e=>payload.game[e.dataset.game]=
+        e.type==="checkbox"?e.checked:(isNaN(Number(e.value))||e.value===""?e.value:Number(e.value)));
+      document.querySelectorAll("[data-section]").forEach(e=>payload.sections[e.dataset.section]=e.checked);}
+    const d=await api("/api/admin/settings",{settings:payload});
+    SET=d.settings;buildForms();msg("تم الحفظ — التغيير ظاهر للزوار فوراً ✅",true);
+  }catch(e){msg(e.message);}
+});
+
+async function loadQuestions(){
+  const d=await api("/api/admin/questions");QUESTIONS=d.questions;renderQuestions();
+}
+function renderQuestions(){
+  const q=$("qSearch").value.trim(),lv=$("qLevelFilter").value;
+  const list=QUESTIONS.filter(x=>(!lv||x.level===lv)&&(!q||x.q.includes(q)||x.category.includes(q)));
+  $("qCount").textContent=`(${QUESTIONS.length} سؤالاً، المعروض ${list.length})`;
+  $("qList").innerHTML=`<table><tr><th>السؤال</th><th>الفئة/المستوى</th><th>الحالة</th><th></th></tr>`+
+    list.map(x=>`<tr><td>${esc(x.q)}<br><span class="note">✅ ${esc(x.options[x.answer])}</span></td>
+      <td>${esc(x.category)}<br>${x.level==="advanced"?"متقدم":"عادي"}</td>
+      <td>${x.enabled===false?"معطّل":"مفعّل"}</td>
+      <td><button class="btn small" onclick="editQ('${x.id}')">تعديل</button>
+      <button class="btn small" onclick="toggleQ('${x.id}')">${x.enabled===false?"تفعيل":"تعطيل"}</button>
+      <button class="btn small danger" onclick="delQ('${x.id}')">حذف</button></td></tr>`).join("")+`</table>`;
+}
+$("qSearch").oninput=renderQuestions;$("qLevelFilter").onchange=renderQuestions;
+window.editQ=id=>{const x=QUESTIONS.find(q=>q.id===id);if(!x)return;
+  $("qId").value=id;$("qText").value=x.q;
+  document.querySelectorAll(".qOpt").forEach((e,i)=>e.value=x.options[i]);
+  $("qAnswer").value=x.answer+1;$("qCat").value=x.category;$("qLevel").value=x.level;
+  $("qFormTitle").textContent="تعديل سؤال";window.scrollTo(0,document.body.scrollHeight);};
+window.toggleQ=async id=>{await api("/api/admin/questions/"+id,{action:"toggle"});loadQuestions();};
+window.delQ=async id=>{if(confirm("حذف هذا السؤال نهائياً؟")){await api("/api/admin/questions/"+id,{action:"delete"});loadQuestions();}};
+$("btnClearQ").onclick=()=>{$("qId").value="";$("qText").value="";
+  document.querySelectorAll(".qOpt").forEach(e=>e.value="");$("qFormTitle").textContent="إضافة سؤال";};
+$("btnSaveQ").onclick=async()=>{
+  const question={q:$("qText").value,options:[...document.querySelectorAll(".qOpt")].map(e=>e.value),
+    answer:Number($("qAnswer").value)-1,category:$("qCat").value,level:$("qLevel").value,enabled:true};
+  try{
+    if($("qId").value)await api("/api/admin/questions/"+$("qId").value,{question});
+    else await api("/api/admin/questions",{question});
+    msg("حُفظ السؤال ✅",true);$("btnClearQ").click();loadQuestions();
+  }catch(e){msg(e.message);}
+};
+$("btnExportQ").onclick=()=>download("questions.json",{questions:QUESTIONS});
+$("importQ").onchange=async e=>{
+  try{const data=JSON.parse(await e.target.files[0].text());
+    const list=Array.isArray(data)?data:data.questions;
+    const replace=confirm("استبدال كل الأسئلة الحالية بالمستوردة؟\nموافق = استبدال، إلغاء = إضافة إليها");
+    const d=await api("/api/admin/questions/import",{questions:list,replace});
+    msg(`استُورد ${d.imported} سؤالاً، وتُخطي ${d.skipped}`,true);loadQuestions();
+  }catch(err){msg("فشل الاستيراد: "+err.message);}
+};
+
+async function loadCountries(){
+  const d=await api("/api/admin/countries");COUNTRIES=d.countries;
+  $("cList").innerHTML=`<table><tr><th>العلم</th><th>الاسم</th><th>الرمز</th><th>الحالة</th><th></th></tr>`+
+   COUNTRIES.map(c=>`<tr><td style="font-size:22px">${esc(c.flag)}</td>
+    <td><input id="cn-${c.code}" value="${esc(c.name)}" style="padding:6px"></td><td>${c.code}</td>
+    <td>${c.enabled===false?"معطّلة":"مفعّلة"}</td>
+    <td><button class="btn small" onclick="saveC('${c.code}')">حفظ الاسم</button>
+    <button class="btn small" onclick="moveC('${c.code}','up')">⬆</button>
+    <button class="btn small" onclick="moveC('${c.code}','down')">⬇</button>
+    <button class="btn small" onclick="toggleC('${c.code}')">${c.enabled===false?"تفعيل":"تعطيل"}</button>
+    <button class="btn small danger" onclick="delC('${c.code}')">حذف</button></td></tr>`).join("")+`</table>`;
+}
+window.saveC=async code=>{await api("/api/admin/countries/"+code,{country:{name:$("cn-"+code).value}});msg("حُفظت الدولة ✅",true);};
+window.moveC=async(code,dir)=>{await api("/api/admin/countries/"+code,{action:"move",dir});loadCountries();};
+window.toggleC=async code=>{await api("/api/admin/countries/"+code,{action:"toggle"});loadCountries();};
+window.delC=async code=>{if(confirm("حذف هذه الدولة؟")){await api("/api/admin/countries/"+code,{action:"delete"});loadCountries();}};
+$("btnAddC").onclick=async()=>{
+  try{await api("/api/admin/countries",{country:{code:$("cCode").value,name:$("cName").value,flag:$("cFlag").value}});
+    msg("أُضيفت الدولة ✅",true);loadCountries();}catch(e){msg(e.message);}
+};
+
+async function loadPlayers(){
+  const d=await api("/api/admin/players");
+  $("pList").innerHTML=d.players.length?`<table><tr><th>اللاعب</th><th>الدولة</th><th>التصنيف</th><th>مباريات</th><th>الحالة</th><th></th></tr>`+
+   d.players.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.flag} ${esc(p.countryName)}</td>
+    <td><input id="pr-${p.id}" type="number" value="${p.rating}" style="width:90px;padding:6px">
+    <button class="btn small" onclick="setRating('${p.id}')">حفظ</button></td>
+    <td>${p.games} (${p.wins}/${p.losses}/${p.draws})</td><td>${p.banned?"🚫 محظور":"نشط"}</td>
+    <td><button class="btn small" onclick="banP('${p.id}',${p.banned?"false":"true"})">${p.banned?"إلغاء الحظر":"حظر"}</button>
+    <button class="btn small danger" onclick="delP('${p.id}')">حذف</button></td></tr>`).join("")+`</table>`
+   :`<p class="note">لا لاعبين بعد.</p>`;
+}
+window.setRating=async id=>{await api("/api/admin/players/"+id,{action:"rating",rating:Number($("pr-"+id).value)});msg("عُدّل التصنيف ✅",true);};
+window.banP=async(id,ban)=>{await api("/api/admin/players/"+id,{action:ban?"ban":"unban"});loadPlayers();};
+window.delP=async id=>{if(confirm("حذف هذا اللاعب نهائياً؟")){await api("/api/admin/players/"+id,{action:"delete"});loadPlayers();}};
+
+async function loadMatches(){
+  const d=await api("/api/admin/matches");
+  $("mList").innerHTML=d.matches.length?`<table><tr><th>الوقت</th><th>النوع</th><th>المباراة</th><th>النتيجة</th><th></th></tr>`+
+   d.matches.map(m=>`<tr><td>${new Date(m.finishedAt).toLocaleString("ar")}</td>
+    <td>${m.type==="stranger"?"غرباء":m.type==="friend"?"أصدقاء":"تدريب"}</td>
+    <td>${esc(m.players[0].name)} ضد ${esc(m.players[1].name)}</td>
+    <td>${m.players[0].score}–${m.players[1].score}</td>
+    <td><button class="btn small danger" onclick="delM('${m.id}')">حذف من السجل</button></td></tr>`).join("")+`</table>`
+   :`<p class="note">لا مباريات بعد.</p>`;
+}
+window.delM=async id=>{if(confirm("حذف هذه المباراة من السجل؟ (يؤثر في ترتيب الدول إن كانت مباراة غرباء)")){
+  await api("/api/admin/matches/"+id+"/delete",{});loadMatches();}};
+
+function download(name,obj){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));
+  a.download=name;a.click();URL.revokeObjectURL(a.href);
+}
+$("btnBackup").onclick=async()=>{const d=await api("/api/admin/backup");
+  download("smartest-country-backup.json",d);msg("نُزّلت النسخة الاحتياطية ✅",true);};
+$("restoreFile").onchange=async e=>{
+  if(!confirm("الاستعادة تستبدل كل البيانات الحالية. متأكد؟"))return;
+  try{const data=JSON.parse(await e.target.files[0].text());
+    await api("/api/admin/restore",{data});msg("استُعيدت النسخة الاحتياطية ✅",true);enter();
+  }catch(err){msg("فشلت الاستعادة: "+err.message);}
+};
+$("btnResetLb").onclick=async()=>{if(confirm("تصفير ترتيب الدول لكل الوقت؟")){
+  await api("/api/admin/reset",{scope:"leaderboard"});msg("صُفّر ترتيب الدول ✅",true);enter();}};
+$("btnResetSeason").onclick=async()=>{if(confirm("تصفير موسم هذا الشهر؟")){
+  await api("/api/admin/reset",{scope:"season"});msg("صُفّر الموسم ✅",true);enter();}};
+$("btnResetAll").onclick=async()=>{
+  try{await api("/api/admin/reset",{scope:"all",confirm:$("resetConfirm").value});
+    msg("تم التصفير الشامل ✅",true);enter();}catch(e){msg(e.message);}
+};
+
+async function enter(){
+  try{
+    const d=await api("/api/admin/state");SET=d.settings;
+    $("loginCard").classList.add("hidden");$("panel").classList.remove("hidden");
+    const s=d.stats;
+    $("dashStats").innerHTML=
+     `<div><b>${s.players}</b><span>لاعب</span></div><div><b>${s.matchesToday}</b><span>مباراة اليوم</span></div>
+      <div><b>${s.matches}</b><span>مباراة إجمالاً</span></div><div><b>${s.queue}</b><span>منتظر الآن</span></div>
+      <div><b>${s.rooms}</b><span>غرفة نشطة</span></div><div><b>${s.questions}</b><span>سؤال</span></div>
+      <div><b>${s.countries}</b><span>دولة</span></div>`;
+    buildForms();
+  }catch(e){$("loginCard").classList.remove("hidden");$("panel").classList.add("hidden");
+    if(atok)$("loginErr").textContent=e.message;}
+}
+if(atok)enter();
+</script>
+</body>
+</html>
