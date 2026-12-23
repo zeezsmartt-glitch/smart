@@ -2,7 +2,7 @@ services:
   - type: web
     name: smartest-country
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: "echo no build needed"
     startCommand: node server.js
     healthCheckPath: /healthz
@@ -10,8 +10,4 @@ services:
       - key: ADMIN_PASSWORD
         sync: false
       - key: DATA_FILE
-        value: /var/data/db.json
-    disk:
-      name: data
-      mountPath: /var/data
-      sizeGB: 1
+        value: ./data/db.json
